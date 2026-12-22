@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Formulir Analisis Pasar V2.3 — E-Purchasing &amp; Pengadaan Barang/Jasa</title>
+  <title>Aplikasi Bantu V2.7 — Formulir DPP dan Analisis Pasar (Barang &amp; Jasa Lainnya)</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Google Fonts: Inter & Plus Jakarta Sans -->
@@ -14,6 +14,8 @@
   <script src="https://unpkg.com/lucide@latest"></script>
   <!-- SheetJS for Excel Export -->
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <!-- ExcelJS for Template-based Excel Export -->
+  <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
   <script>
     tailwind.config = {
       theme: {
@@ -53,59 +55,193 @@
       background-color: #ffffff;
       color: #1d4ed8;
     }
+
+    /* Elemen bayangan khusus untuk menampilkan teks input saat cetak */
+    .print-mirror {
+      display: none;
+    }
+
+    /* Definisi ukuran halaman Portrait & Landscape */
+    @page {
+      size: A4 portrait;
+      margin: 12mm 15mm 12mm 18mm;
+    }
+    @page portrait-page {
+      size: A4 portrait;
+      margin: 12mm 15mm 12mm 18mm;
+    }
+    @page landscape-page {
+      size: A4 landscape;
+      margin: 10mm 12mm 10mm 12mm;
+    }
+
     @media print {
-      body {
+      html, body {
         background: #ffffff !important;
         color: #000000 !important;
-        font-size: 9.5pt;
+        font-size: 9pt;
         -webkit-print-color-adjust: exact;
         print-color-adjust: exact;
+        margin: 0 !important;
+        padding: 0 !important;
+        height: auto !important;
+        min-height: 0 !important;
       }
-      .no-print {
-        display: none !important;
+      .no-print { display: none !important; }
+      main {
+        max-width: 100% !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        display: block !important;
       }
+
+      /* PERBAIKAN 1: Nol-kan margin SEMUA elemen, termasuk yang match .space-y-* */
+      main,
+      main > *,
+      .portrait-group-top,
+      .landscape-wrapper,
+      .portrait-group-bottom,
+      main.space-y-6 > :not([hidden]) ~ :not([hidden]),
+      .portrait-group-top > :not([hidden]) ~ :not([hidden]),
+      .landscape-wrapper > :not([hidden]) ~ :not([hidden]),
+      .portrait-group-bottom > :not([hidden]) ~ :not([hidden]),
+      .space-y-5 > :not([hidden]) ~ :not([hidden]),
+      .space-y-6 > :not([hidden]) ~ :not([hidden]),
+      .space-y-7 > :not([hidden]) ~ :not([hidden]) {
+        margin-top: 0 !important;
+        margin-bottom: 0 !important;
+      }
+
+      /* PERBAIKAN 2: Pembungkus TIDAK boleh punya break sendiri */
+      .portrait-group-top,
+      .landscape-wrapper,
+      .portrait-group-bottom {
+        display: block !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        break-before: auto !important;
+        page-break-before: auto !important;
+        break-after: auto !important;
+        page-break-after: auto !important;
+        break-inside: auto !important;
+        page-break-inside: auto !important;
+      }
+
       .panel {
         display: block !important;
         box-shadow: none !important;
         border: none !important;
+        border-radius: 0 !important;
         padding: 0 !important;
-        margin-bottom: 18px !important;
-        page-break-before: always;
+        margin: 0 !important;
+        background: #ffffff !important;
       }
-      .panel:first-of-type {
-        page-break-before: auto;
+
+      /* PERBAIKAN 3: Hanya panel yang menentukan page break. */
+      #dpp {
+        page: portrait-page !important;
+        break-before: auto !important;
+        page-break-before: auto !important;
       }
+      #utama {
+        page: portrait-page !important;
+        break-before: page !important;
+        page-break-before: always !important;
+      }
+      #lamp1 {
+        page: landscape-page !important;
+        break-before: page !important;
+        page-break-before: always !important;
+      }
+      #lamp2 {
+        page: landscape-page !important;
+        break-before: page !important;
+        page-break-before: always !important;
+      }
+      #lamp3 {
+        page: landscape-page !important;
+        break-before: page !important;
+        page-break-before: always !important;
+      }
+      #ringkasan {
+        page: portrait-page !important;
+        break-before: page !important;
+        page-break-before: always !important;
+      }
+
+      .panel.skip-print { display: none !important; }
+
       .avoid-break {
         break-inside: avoid;
         page-break-inside: avoid;
       }
-      input, select, textarea {
+      #dppPreview {
         border: none !important;
-        background: transparent !important;
+        box-shadow: none !important;
         padding: 0 !important;
-        appearance: none !important;
-        -webkit-appearance: none !important;
-        resize: none !important;
+        margin: 0 !important;
       }
+      .kop-surat-print-wrapper {
+        margin-bottom: 0.5rem !important;
+      }
+
+      .overflow-x-auto { overflow: visible !important; }
       table {
-        font-size: 8pt !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        table-layout: fixed !important;
+        font-size: 7.5pt !important;
+        border-collapse: collapse !important;
+      }
+      #dppPreview table,
+      .header-surat-table {
+        table-layout: auto !important;
       }
       th, td {
         border: 1px solid #94a3b8 !important;
-        padding: 4px 6px !important;
+        padding: 3px 4px !important;
+        word-break: break-word !important;
+        overflow-wrap: anywhere !important;
+        vertical-align: top !important;
       }
+      .header-surat-table td {
+        border: none !important;
+        padding: 1px 0 !important;
+      }
+
+      .has-print-mirror { display: none !important; }
+      .print-mirror {
+        display: block !important;
+        white-space: pre-wrap !important;
+        word-break: break-word !important;
+        overflow-wrap: anywhere !important;
+        color: #0f172a !important;
+        font-size: 8.5pt !important;
+        line-height: 1.3 !important;
+        min-height: 1em;
+      }
+      td .print-mirror { font-size: 7.5pt !important; }
+      #utama .print-mirror {
+        border-bottom: 1px dotted #cbd5e1;
+        padding-bottom: 2px;
+      }
+    }
+    .header-surat-table td {
+      border: none;
+      padding: 1px 0;
     }
   </style>
 </head>
 <body class="bg-slate-100 text-slate-800 font-sans antialiased">
 
-  <!-- Toast Notification (Replacement for alert) -->
+  <!-- Toast Notification -->
   <div id="toast" class="no-print fixed bottom-5 right-5 z-[100] hidden items-center gap-2.5 bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-xl text-xs font-semibold border border-slate-700 transition-all">
     <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 shrink-0"></i>
     <span id="toast-msg">Notifikasi</span>
   </div>
 
-  <!-- Confirmation Modal (Replacement for confirm) -->
+  <!-- Confirmation Modal -->
   <div id="confirm-modal" class="no-print fixed inset-0 z-[110] hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
     <div class="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-md w-full p-6 space-y-4">
       <div class="flex items-start gap-3">
@@ -133,9 +269,9 @@
           DPP
         </div>
         <div>
-          <p class="text-[10px] font-bold uppercase tracking-widest text-brand-700">Aplikasi Kerja Mandiri • V2.3</p>
+          <p class="text-[10px] font-bold uppercase tracking-widest text-brand-700">Aplikasi Bantu • V 2.7</p>
           <h1 class="font-display text-sm sm:text-base font-extrabold text-slate-900 leading-tight">
-            Formulir Analisis Pasar Barang &amp; Jasa Lainnya
+            Formulir DPP dan Analisis Pasar (Barang &amp; Jasa Lainnya)
           </h1>
         </div>
       </div>
@@ -146,10 +282,15 @@
           <i data-lucide="save" class="w-3.5 h-3.5"></i>
           <span>Simpan</span>
         </button>
-        <button onclick="exportExcel()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition cursor-pointer">
+        <button onclick="exportExcel()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition cursor-pointer" title="Ekspor Excel standar (SheetJS)">
           <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5 text-emerald-600"></i>
           <span>Excel</span>
         </button>
+        <button onclick="document.getElementById('templateFile').click()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition cursor-pointer" title="Ekspor dengan mempertahankan desain, warna, logo, dan rumus template .xlsx">
+          <i data-lucide="file-check-2" class="w-3.5 h-3.5 text-emerald-700"></i>
+          <span>Ekspor via Template</span>
+        </button>
+        <input id="templateFile" type="file" accept=".xlsx" hidden onchange="exportExcelWithTemplate(event)" />
         <button onclick="exportJSON()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition cursor-pointer">
           <i data-lucide="download" class="w-3.5 h-3.5 text-brand-600"></i>
           <span>Ekspor JSON</span>
@@ -159,7 +300,7 @@
           <span>Impor JSON</span>
         </button>
         <input id="importFile" type="file" accept=".json,application/json" hidden onchange="importJSON(event)" />
-        <button onclick="window.print()" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold text-white bg-brand-600 hover:bg-brand-700 shadow-xs transition cursor-pointer">
+        <button onclick="printDocument()" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold text-white bg-brand-600 hover:bg-brand-700 shadow-xs transition cursor-pointer">
           <i data-lucide="printer" class="w-3.5 h-3.5"></i>
           <span>Cetak / PDF</span>
         </button>
@@ -173,12 +314,13 @@
     <!-- Navigation Tabs -->
     <div class="max-w-6xl mx-auto px-4 pb-2.5 overflow-x-auto">
       <nav class="tabs inline-flex items-center gap-1 bg-slate-100 p-1 rounded-2xl text-xs font-semibold min-w-max">
-        <button class="tab-btn active px-3.5 py-2 rounded-xl text-slate-700 transition cursor-pointer" data-tab="utama">Form Utama</button>
+        <button class="tab-btn active px-3.5 py-2 rounded-xl text-slate-700 transition cursor-pointer" data-tab="dpp">1. Surat DPP</button>
+        <button class="tab-btn px-3.5 py-2 rounded-xl text-slate-700 transition cursor-pointer" data-tab="utama">2. Form Utama</button>
         <button class="tab-btn px-3.5 py-2 rounded-xl text-slate-700 transition cursor-pointer" data-tab="items">Master Item</button>
-        <button class="tab-btn px-3.5 py-2 rounded-xl text-slate-700 transition cursor-pointer" data-tab="lamp1">Lampiran 1 · Katalog</button>
-        <button class="tab-btn px-3.5 py-2 rounded-xl text-slate-700 transition cursor-pointer" data-tab="lamp2">Lampiran 2 · Harga</button>
-        <button class="tab-btn px-3.5 py-2 rounded-xl text-slate-700 transition cursor-pointer" data-tab="lamp3">Lampiran 3 · Spesifikasi</button>
-        <button class="tab-btn px-3.5 py-2 rounded-xl text-slate-700 transition cursor-pointer" data-tab="ringkasan">Ringkasan &amp; Validasi</button>
+        <button class="tab-btn px-3.5 py-2 rounded-xl text-slate-700 transition cursor-pointer" data-tab="lamp1">3. Lampiran 1</button>
+        <button class="tab-btn px-3.5 py-2 rounded-xl text-slate-700 transition cursor-pointer" data-tab="lamp2">4. Lampiran 2</button>
+        <button class="tab-btn px-3.5 py-2 rounded-xl text-slate-700 transition cursor-pointer" data-tab="lamp3">5. Lampiran 3</button>
+        <button class="tab-btn px-3.5 py-2 rounded-xl text-slate-700 transition cursor-pointer" data-tab="ringkasan">6. Finalisasi</button>
       </nav>
     </div>
   </header>
@@ -190,7 +332,7 @@
       <div class="flex items-center gap-2.5">
         <i data-lucide="info" class="w-4 h-4 text-brand-600 shrink-0"></i>
         <span>
-          <strong>Petunjuk:</strong> Isi identitas paket dan <strong>Master Item</strong> terlebih dahulu. Daftar item otomatis mengalir ke <strong>Lampiran 1, 2, dan 3</strong>. Gunakan tombol <strong>Simpan</strong> secara berkala atau <strong>Ekspor JSON</strong> sebagai cadangan.
+          <strong>Petunjuk Cetak:</strong> <strong>Surat DPP, Form Utama, &amp; Finalisasi</strong> dicetak dalam mode <strong>A4 Portrait</strong>, sedangkan <strong>Lampiran 1, 2, dan 3</strong> dicetak dalam mode <strong>A4 Landscape</strong>.
         </span>
       </div>
       <button onclick="document.getElementById('hint-banner').style.display='none'" class="text-brand-700 hover:text-brand-950 font-bold px-2 py-1 cursor-pointer shrink-0">
@@ -199,163 +341,357 @@
     </div>
 
     <!-- =================================================================== -->
-    <!-- PANEL 1: FORM UTAMA                                                 -->
+    <!-- GRUP PORTRAIT ATAS: SURAT DPP & FORM UTAMA                          -->
     <!-- =================================================================== -->
-    <section class="panel active bg-white rounded-3xl border border-slate-200 shadow-lg p-6 sm:p-8 space-y-7" id="utama">
-      <div class="border-b-2 border-slate-900 pb-4 text-center space-y-1">
-        <p class="text-[11px] font-bold uppercase tracking-widest text-brand-700">Dokumen Persiapan Pengadaan (DPP) • Pejabat Pembuat Komitmen</p>
-        <h2 class="font-display text-xl sm:text-2xl font-extrabold text-slate-900 uppercase tracking-tight">
-          Form Utama — Identitas &amp; Analisis Pasar
-        </h2>
-        <p class="text-xs text-slate-500 italic">Acuan: Peraturan LKPP Nomor 2 Tahun 2026 &amp; Peraturan LKPP Nomor 3 Tahun 2026</p>
-      </div>
-
-      <!-- I. Identitas Paket -->
-      <div class="space-y-4">
-        <h3 class="font-display text-sm sm:text-base font-extrabold text-slate-900 bg-slate-100 px-3.5 py-2 rounded-xl border-l-4 border-brand-600">
-          I. Identitas Paket Pengadaan
-        </h3>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs sm:text-[13px]">
-          <div class="space-y-1.5">
-            <label class="font-semibold text-slate-700">Nomor / Kode Paket</label>
-            <input data-bind="package.code" placeholder="Contoh: PBJ-2026-001" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-brand-600/30 focus:border-brand-600 transition" />
-          </div>
-          <div class="space-y-1.5">
-            <label class="font-semibold text-slate-700">Nama Paket Pengadaan</label>
-            <input data-bind="package.name" placeholder="Nama paket pengadaan" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-brand-600/30 focus:border-brand-600 transition" />
-          </div>
-          <div class="space-y-1.5">
-            <label class="font-semibold text-slate-700">Perangkat Daerah / Satker</label>
-            <input data-bind="package.opd" placeholder="Nama OPD / Satuan Kerja" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-brand-600/30 focus:border-brand-600 transition" />
-          </div>
-          <div class="space-y-1.5">
-            <label class="font-semibold text-slate-700">Pejabat Pembuat Komitmen (PPK)</label>
-            <input data-bind="package.ppk" placeholder="Nama Lengkap &amp; NIP PPK" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-brand-600/30 focus:border-brand-600 transition" />
-          </div>
-          <div class="space-y-1.5">
-            <label class="font-semibold text-slate-700">Sumber Dana</label>
-            <select data-bind="package.fund" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 bg-white focus:outline-none focus:ring-2 focus:ring-brand-600/30 focus:border-brand-600 transition">
-              <option value="">Pilih Sumber Dana</option>
-              <option>APBD</option>
-              <option>APBN</option>
-              <option>Lainnya</option>
-            </select>
-          </div>
-          <div class="space-y-1.5">
-            <label class="font-semibold text-slate-700">Tahun Anggaran</label>
-            <input type="number" data-bind="package.year" value="2026" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-brand-600/30 focus:border-brand-600 transition" />
-          </div>
-          <div class="space-y-1.5">
-            <label class="font-semibold text-slate-700">Lokasi Penyerahan / Pelaksanaan</label>
-            <input data-bind="package.location" placeholder="Alamat lengkap lokasi serah terima" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-brand-600/30 focus:border-brand-600 transition" />
-          </div>
-          <div class="space-y-1.5">
-            <label class="font-semibold text-slate-700">Tanggal Analisis</label>
-            <input type="date" data-bind="package.date" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-brand-600/30 focus:border-brand-600 transition" />
-          </div>
-          <div class="space-y-1.5 md:col-span-2">
-            <label class="font-semibold text-slate-700">Uraian Kebutuhan / Latar Belakang</label>
-            <textarea data-bind="package.need" rows="3" placeholder="Jelaskan secara ringkas kebutuhan dan latar belakang pengadaan..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-brand-600/30 focus:border-brand-600 transition"></textarea>
+    <div class="portrait-group-top space-y-6">
+      <!-- 1. SURAT DOKUMEN PERSIAPAN PENGADAAN (DPP) -->
+      <section class="panel active bg-white rounded-3xl border border-slate-200 shadow-lg p-6 sm:p-8 space-y-7" id="dpp">
+        <div class="no-print border-b-2 border-slate-900 pb-4 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <span class="px-2.5 py-1 rounded-md bg-indigo-600 text-white text-[11px] font-extrabold uppercase tracking-wider">1. Surat Resmi</span>
+            <h2 class="font-display text-xl font-extrabold text-slate-900 mt-1.5">Dokumen Persiapan Pengadaan Barang/Jasa (DPP)</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Input manual data surat DPP. Kop surat gambar hanya ditampilkan pada header halaman Surat DPP saat dicetak.</p>
           </div>
         </div>
-      </div>
 
-      <!-- II. Analisis Lima Unsur Pasar -->
-      <div class="space-y-4">
-        <h3 class="font-display text-sm sm:text-base font-extrabold text-slate-900 bg-slate-100 px-3.5 py-2 rounded-xl border-l-4 border-brand-600">
-          II. Analisis Lima Unsur Pasar (Pasal 12 ayat 6 Perlem LKPP No. 2/2026)
-        </h3>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs sm:text-[13px]">
-          <div class="space-y-1.5">
-            <label class="font-semibold text-slate-700">1. Ketersediaan barang/jasa dan penyedia katalog</label>
-            <textarea data-bind="analysis.availability" rows="3" placeholder="Produk/penyedia yang ditemukan, status tayang, ketersediaan..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-brand-600/30 focus:border-brand-600 transition"></textarea>
+        <!-- Form Input Surat DPP (Tidak dicetak) -->
+        <div class="no-print space-y-6">
+          <!-- Upload Kop Surat (Gambar) -->
+          <div class="rounded-2xl border border-indigo-200 bg-indigo-50/50 p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="font-display text-sm font-extrabold text-indigo-950">0. Kop Surat Instansi (Format Gambar)</h3>
+                <p class="text-xs text-indigo-800/80">Unggah file gambar kop surat (PNG/JPG). Gambar akan tampil otomatis di bagian atas <strong>Surat DPP saja</strong> saat dicetak ke PDF/kertas A4.</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="document.getElementById('kopImageInput').click()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 shadow-xs transition cursor-pointer">
+                  <i data-lucide="image-plus" class="w-3.5 h-3.5"></i>
+                  <span>Pilih Gambar Kop</span>
+                </button>
+                <button type="button" id="btnRemoveKop" onclick="removeKopImage()" class="hidden inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition cursor-pointer">
+                  <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                  <span>Hapus Kop</span>
+                </button>
+                <input id="kopImageInput" type="file" accept="image/png,image/jpeg,image/webp" hidden onchange="handleKopUpload(event)" />
+              </div>
+            </div>
+            <div id="kopStatusInfo" class="text-[11px] font-medium text-indigo-700">Belum ada gambar kop surat yang diunggah.</div>
           </div>
-          <div class="space-y-1.5">
-            <label class="font-semibold text-slate-700">2. Volume dan spesifikasi</label>
-            <textarea data-bind="analysis.volume" rows="3" placeholder="Kesesuaian volume dan spesifikasi kebutuhan dengan pasar..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-brand-600/30 focus:border-brand-600 transition"></textarea>
+
+          <!-- Kop / Header Surat -->
+          <div class="space-y-3">
+            <h3 class="font-display text-sm font-extrabold text-slate-900 bg-slate-100 px-3.5 py-2 rounded-xl border-l-4 border-indigo-600">
+              1. Header Surat (Di Bawah Kop Surat)
+            </h3>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs sm:text-[13px]">
+              <div class="space-y-1.5">
+                <label class="font-semibold text-slate-700">Tempat</label>
+                <input data-bind="dpp.place" value="Singasana" placeholder="Singasana" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-600/30 focus:border-indigo-600 transition" />
+              </div>
+              <div class="space-y-1.5">
+                <label class="font-semibold text-slate-700">Tanggal Surat</label>
+                <input type="date" data-bind="dpp.date" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-600/30 focus:border-indigo-600 transition" />
+              </div>
+              <div class="space-y-1.5">
+                <label class="font-semibold text-slate-700">Nomor Surat</label>
+                <input data-bind="dpp.number" placeholder="Contoh: 027/ 791 /Um" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-600/30 focus:border-indigo-600 transition" />
+              </div>
+              <div class="space-y-1.5">
+                <label class="font-semibold text-slate-700">Sifat</label>
+                <input data-bind="dpp.nature" value="Biasa" placeholder="Biasa" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-600/30 focus:border-indigo-600 transition" />
+              </div>
+              <div class="space-y-1.5">
+                <label class="font-semibold text-slate-700">Lampiran</label>
+                <input data-bind="dpp.attachment" value="1 (satu) gabung" placeholder="1 (satu) gabung" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-600/30 focus:border-indigo-600 transition" />
+              </div>
+              <div class="space-y-1.5">
+                <label class="font-semibold text-slate-700">Hal</label>
+                <input data-bind="dpp.subject" value="Dokumen Persiapan Pengadaan Barang /Jasa" placeholder="Dokumen Persiapan Pengadaan Barang /Jasa" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-600/30 focus:border-indigo-600 transition" />
+              </div>
+              <div class="space-y-1.5 md:col-span-3">
+                <label class="font-semibold text-slate-700">Tujuan Surat (Yth.) <span class="text-[11px] font-normal text-indigo-600">(Otomatis berdasarkan nilai HPS di Lampiran 2)</span></label>
+                <input id="dppRecipientMirror" readonly class="w-full rounded-xl border border-slate-200 bg-slate-100 text-slate-700 px-3.5 py-2.5 cursor-not-allowed font-medium" />
+              </div>
+            </div>
           </div>
-          <div class="space-y-1.5">
-            <label class="font-semibold text-slate-700">3. Kemampuan penyedia: waktu, lokasi, layanan</label>
-            <textarea data-bind="analysis.capability" rows="3" placeholder="Waktu pemenuhan, lokasi, distribusi, instalasi, garansi..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-brand-600/30 focus:border-brand-600 transition"></textarea>
+
+          <!-- Paragraf Pembuka -->
+          <div class="space-y-3">
+            <h3 class="font-display text-sm font-extrabold text-slate-900 bg-slate-100 px-3.5 py-2 rounded-xl border-l-4 border-indigo-600">
+              2. Paragraf Pembuka (Program / Kegiatan / Sub Kegiatan)
+            </h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs sm:text-[13px]">
+              <div class="space-y-1.5 md:col-span-2">
+                <label class="font-semibold text-slate-700">Kondisi Pengadaan</label>
+                <select data-bind="dpp.consolidationType" onchange="renderDppPreview()" class="w-full md:w-1/2 rounded-xl border border-slate-300 px-3.5 py-2.5 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600/30 focus:border-indigo-600 transition">
+                  <option value="Non-Konsolidasi">Non-Konsolidasi (Tampilkan Program, Kegiatan, Sub Kegiatan)</option>
+                  <option value="Konsolidasi">Konsolidasi (Sembunyikan Program, Kegiatan, Sub Kegiatan)</option>
+                </select>
+              </div>
+              <div class="space-y-1.5 dpp-prog-field">
+                <label class="font-semibold text-slate-700">Nama Program</label>
+                <input data-bind="dpp.program" placeholder="Masukkan Nama Program" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-600/30 focus:border-indigo-600 transition" />
+              </div>
+              <div class="space-y-1.5 dpp-prog-field">
+                <label class="font-semibold text-slate-700">Nama Kegiatan</label>
+                <input data-bind="dpp.activity" placeholder="Masukkan Nama Kegiatan" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-600/30 focus:border-indigo-600 transition" />
+              </div>
+              <div class="space-y-1.5 dpp-prog-field">
+                <label class="font-semibold text-slate-700">Nama Sub Kegiatan</label>
+                <input data-bind="dpp.subActivity" placeholder="Masukkan Nama Sub Kegiatan" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-600/30 focus:border-indigo-600 transition" />
+              </div>
+              <div class="space-y-1.5">
+                <label class="font-semibold text-slate-700">Bidang / Bagian</label>
+                <input data-bind="dpp.division" placeholder="Contoh: Bidang 1" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-600/30 focus:border-indigo-600 transition" />
+              </div>
+              <div class="space-y-1.5">
+                <label class="font-semibold text-slate-700">Metode Pengadaan <span class="text-[11px] font-normal text-indigo-600">(Otomatis dari Form Utama)</span></label>
+                <input id="dppMethodMirror" readonly placeholder="Otomatis dari pilihan Metode di Form Utama" class="w-full rounded-xl border border-slate-200 bg-slate-100 text-slate-700 px-3.5 py-2.5 cursor-not-allowed" />
+              </div>
+              <div class="space-y-1.5">
+                <label class="font-semibold text-slate-700">No. DPA</label>
+                <input data-bind="dpp.dpaNo" placeholder="Masukkan Nomor DPA" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-600/30 focus:border-indigo-600 transition" />
+              </div>
+              <div class="space-y-1.5">
+                <label class="font-semibold text-slate-700">Pagu (Rp)</label>
+                <input type="number" min="0" data-bind="dpp.pagu" placeholder="0" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-600/30 focus:border-indigo-600 transition" />
+              </div>
+              <div class="space-y-1.5">
+                <label class="font-semibold text-slate-700">Kode RUP</label>
+                <input data-bind="dpp.rupCode" placeholder="Masukkan Kode RUP" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-600/30 focus:border-indigo-600 transition" />
+              </div>
+            </div>
           </div>
-          <div class="space-y-1.5">
-            <label class="font-semibold text-slate-700">4. Kesesuaian dengan kategori</label>
-            <textarea data-bind="analysis.category" rows="3" placeholder="Kategori produk/jasa dan ketentuan yang relevan..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-brand-600/30 focus:border-brand-600 transition"></textarea>
+
+          <!-- Informasi Lainnya & Ketentuan Teknis -->
+          <div class="space-y-3">
+            <h3 class="font-display text-sm font-extrabold text-slate-900 bg-slate-100 px-3.5 py-2 rounded-xl border-l-4 border-indigo-600">
+              3. Informasi Lainnya &amp; Ketentuan Teknis / Pembayaran Tambahan
+            </h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs sm:text-[13px]">
+              <div class="space-y-1.5">
+                <label class="font-semibold text-slate-700">Metode Pencairan (Informasi Lainnya g.1)</label>
+                <select data-bind="dpp.disbursementMethod" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600/30 focus:border-indigo-600 transition">
+                  <option value="">Pilih Metode Pencairan</option>
+                  <option value="GU">GU</option>
+                  <option value="LS">LS</option>
+                  <option value="UP">UP</option>
+                </select>
+              </div>
+              <div class="space-y-1.5">
+                <label class="font-semibold text-slate-700">Cara Pembayaran</label>
+                <select data-bind="dpp.paymentTerm" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600/30 focus:border-indigo-600 transition">
+                  <option value="">Pilih Cara Pembayaran</option>
+                  <option value="pembayaran bulanan">Pembayaran bulanan</option>
+                  <option value="pembayaran berdasarkan tahapan penyelesaian pekerjaan/termin">Pembayaran berdasarkan tahapan penyelesaian pekerjaan/termin</option>
+                  <option value="pembayaran secara sekaligus setelah penyelesaian pekerjaan">Pembayaran secara sekaligus setelah penyelesaian pekerjaan</option>
+                </select>
+              </div>
+              <div class="space-y-1.5 md:col-span-2">
+                <label class="font-semibold text-slate-700">Lokasi Kedatangan Barang</label>
+                <input data-bind="dpp.deliveryLocation" placeholder="Kosongkan untuk otomatis mengambil dari Form Utama (Lokasi Penyerahan)" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-600/30 focus:border-indigo-600 transition" />
+              </div>
+              <div class="space-y-1.5 md:col-span-2">
+                <label class="font-semibold text-slate-700">Jadwal Kedatangan Barang/Jasa &amp; Metode Transport/Pengepakan</label>
+                <textarea data-bind="dpp.deliverySchedule" rows="2" placeholder="Kirim berkali-kali sesuai perintah pengiriman paling lambat 15 Desember 2026 pada hari dan jam kerja" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-600/30 focus:border-indigo-600 transition"></textarea>
+              </div>
+              <div class="space-y-1.5 md:col-span-2">
+                <label class="font-semibold text-slate-700">Spesifikasi Layanan / Garansi</label>
+                <textarea data-bind="dpp.warranty" rows="2" placeholder="Garansi penggantian 100% apabila ditemukan barang cacat produksi atau jumlah tidak sesuai." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-600/30 focus:border-indigo-600 transition"></textarea>
+              </div>
+            </div>
           </div>
-          <div class="space-y-1.5 md:col-span-2">
-            <label class="font-semibold text-slate-700">5. Perbandingan harga katalog dan produk sejenis di luar katalog</label>
-            <textarea data-bind="analysis.priceComparison" rows="3" placeholder="Ringkasan perbandingan dan keterbandingan harga..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-brand-600/30 focus:border-brand-600 transition"></textarea>
-          </div>
-          <div class="space-y-1.5 md:col-span-2">
-            <label class="font-semibold text-slate-700">Kesimpulan Analisis Pasar</label>
-            <textarea data-bind="analysis.conclusion" rows="3" placeholder="Kesimpulan menyeluruh atas 5 unsur analisis pasar..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-brand-600/30 focus:border-brand-600 transition"></textarea>
+
+          <!-- Tanda Tangan / Pengesahan -->
+          <div class="space-y-3">
+            <h3 class="font-display text-sm font-extrabold text-slate-900 bg-slate-100 px-3.5 py-2 rounded-xl border-l-4 border-indigo-600">
+              4. Tanda Tangan / Pengesahan (PA / KPA / PPK)
+            </h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs sm:text-[13px]">
+              <div class="space-y-1.5">
+                <label class="font-semibold text-slate-700">Jabatan Penandatangan</label>
+                <input data-bind="dpp.signerTitle" placeholder="Contoh: Pengguna Anggaran / Kuasa Pengguna Anggaran / PPK" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-600/30 focus:border-indigo-600 transition" />
+              </div>
+              <div class="space-y-1.5">
+                <label class="font-semibold text-slate-700">Nama PA / KPA / PPK</label>
+                <input data-bind="dpp.signerName" placeholder="Kosongkan untuk otomatis mengambil dari Form Utama (PPK)" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-600/30 focus:border-indigo-600 transition" />
+              </div>
+              <div class="space-y-1.5">
+                <label class="font-semibold text-slate-700">Pangkat / Golongan</label>
+                <input data-bind="dpp.signerRank" placeholder="Contoh: Pembina Utama Muda (IV/c)" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-600/30 focus:border-indigo-600 transition" />
+              </div>
+              <div class="space-y-1.5">
+                <label class="font-semibold text-slate-700">NIP</label>
+                <input data-bind="dpp.signerNip" placeholder="Masukkan NIP Penandatangan" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-600/30 focus:border-indigo-600 transition" />
+              </div>
+            </div>
           </div>
         </div>
-      </div>
 
-      <!-- III. Pertimbangan Metode dan Pelaksanaan -->
-      <div class="space-y-4">
-        <h3 class="font-display text-sm sm:text-base font-extrabold text-slate-900 bg-slate-100 px-3.5 py-2 rounded-xl border-l-4 border-brand-600">
-          III. Pertimbangan Metode &amp; Pelaksana Pemilihan
-        </h3>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs sm:text-[13px]">
-          <div class="space-y-1.5">
-            <label class="font-semibold text-slate-700">Ketersediaan di Katalog Elektronik</label>
-            <select data-bind="decision.catalogue" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 bg-white focus:outline-none focus:ring-2 focus:ring-brand-600/30 focus:border-brand-600 transition">
-              <option value="">Pilih</option>
-              <option>Tersedia</option>
-              <option>Tidak tersedia</option>
-              <option>Tersedia sebagian</option>
-              <option>Belum dapat dipastikan</option>
-            </select>
-          </div>
-          <div class="space-y-1.5">
-            <label class="font-semibold text-slate-700">Metode / Strategi yang dipertimbangkan</label>
-            <select data-bind="decision.method" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 bg-white focus:outline-none focus:ring-2 focus:ring-brand-600/30 focus:border-brand-600 transition">
-              <option value="">Pilih</option>
-              <option>E-Purchasing — Pembelian Langsung</option>
-              <option>E-Purchasing — Negosiasi Harga</option>
-              <option>E-Purchasing — Mini-Kompetisi</option>
-              <option>Pengadaan Langsung</option>
-              <option>Metode lainnya (perlu dasar/justifikasi)</option>
-              <option>Belum ditetapkan</option>
-            </select>
-          </div>
-          <div class="space-y-1.5">
-            <label class="font-semibold text-slate-700">Pelaksana yang dipertimbangkan</label>
-            <select data-bind="decision.executor" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 bg-white focus:outline-none focus:ring-2 focus:ring-brand-600/30 focus:border-brand-600 transition">
-              <option value="">Pilih</option>
-              <option>PP</option>
-              <option>PPK</option>
-              <option>Pokja Pemilihan</option>
-              <option>Belum ditetapkan</option>
-            </select>
-          </div>
-          <div class="space-y-1.5">
-            <label class="font-semibold text-slate-700">Nilai Perkiraan Paket (Rp)</label>
-            <input type="number" min="0" data-bind="decision.packageValue" placeholder="0" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-brand-600/30 focus:border-brand-600 transition" />
-          </div>
-          <div class="space-y-1.5 md:col-span-2">
-            <label class="font-semibold text-slate-700">Alasan / Justifikasi Pemilihan Strategi</label>
-            <textarea data-bind="decision.justification" rows="3" placeholder="Jelaskan alasan pemilihan metode dan pelaksana..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-brand-600/30 focus:border-brand-600 transition"></textarea>
-          </div>
-          <div class="space-y-1.5 md:col-span-2">
-            <label class="font-semibold text-slate-700">Catatan / Tindak Lanjut</label>
-            <textarea data-bind="decision.notes" rows="2" placeholder="Catatan tambahan atau tindak lanjut..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-brand-600/30 focus:border-brand-600 transition"></textarea>
+        <!-- Pratinjau Cetak Surat DPP -->
+        <div class="space-y-2 pt-2">
+          <p class="no-print text-xs font-bold uppercase tracking-wider text-slate-500">Pratinjau Dokumen Siap Cetak (A4 Portrait):</p>
+          <div id="dppPreview" class="rounded-2xl border border-slate-300 bg-white p-6 sm:p-10 text-xs sm:text-[13px] leading-relaxed text-slate-900 space-y-5 shadow-xs"></div>
+        </div>
+      </section>
+
+      <!-- 2. FORM UTAMA -->
+      <section class="panel bg-white rounded-3xl border border-slate-200 shadow-lg p-6 sm:p-8 space-y-7" id="utama">
+        <div class="border-b-2 border-slate-900 pb-4 text-center space-y-1">
+          <p class="text-[11px] font-bold uppercase tracking-widest text-brand-700">Dokumen Persiapan Pengadaan (DPP) • Pejabat Pembuat Komitmen</p>
+          <h2 class="font-display text-xl sm:text-2xl font-extrabold text-slate-900 uppercase tracking-tight">
+            Form Utama — Identitas &amp; Analisis Pasar
+          </h2>
+          <p class="text-xs text-slate-500 italic">Acuan: Peraturan LKPP Nomor 2 Tahun 2026 &amp; Peraturan LKPP Nomor 3 Tahun 2026</p>
+        </div>
+
+        <!-- I. Identitas Paket -->
+        <div class="space-y-4">
+          <h3 class="font-display text-sm sm:text-base font-extrabold text-slate-900 bg-slate-100 px-3.5 py-2 rounded-xl border-l-4 border-brand-600">
+            I. Identitas Paket Pengadaan
+          </h3>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs sm:text-[13px]">
+            <div class="space-y-1.5">
+              <label class="font-semibold text-slate-700">Nomor / Kode Paket</label>
+              <input data-bind="package.code" placeholder="Contoh: PBJ-2026-001" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-brand-600/30 focus:border-brand-600 transition" />
+            </div>
+            <div class="space-y-1.5">
+              <label class="font-semibold text-slate-700">Nama Paket Pengadaan</label>
+              <input data-bind="package.name" placeholder="Nama paket pengadaan" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-brand-600/30 focus:border-brand-600 transition" />
+            </div>
+            <div class="space-y-1.5">
+              <label class="font-semibold text-slate-700">Perangkat Daerah / Satker</label>
+              <input data-bind="package.opd" placeholder="Nama OPD / Satuan Kerja" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-brand-600/30 focus:border-brand-600 transition" />
+            </div>
+            <div class="space-y-1.5">
+              <label class="font-semibold text-slate-700">Pejabat Pembuat Komitmen (PPK)</label>
+              <input data-bind="package.ppk" placeholder="Nama Lengkap &amp; NIP PPK" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-brand-600/30 focus:border-brand-600 transition" />
+            </div>
+            <div class="space-y-1.5">
+              <label class="font-semibold text-slate-700">Sumber Dana</label>
+              <select data-bind="package.fund" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 bg-white focus:outline-none focus:ring-2 focus:ring-brand-600/30 focus:border-brand-600 transition">
+                <option value="">Pilih Sumber Dana</option>
+                <option>APBD</option>
+                <option>APBN</option>
+                <option>Lainnya</option>
+              </select>
+            </div>
+            <div class="space-y-1.5">
+              <label class="font-semibold text-slate-700">Tahun Anggaran</label>
+              <input type="number" data-bind="package.year" value="2026" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-brand-600/30 focus:border-brand-600 transition" />
+            </div>
+            <div class="space-y-1.5">
+              <label class="font-semibold text-slate-700">Lokasi Penyerahan / Pelaksanaan</label>
+              <input data-bind="package.location" placeholder="Alamat lengkap lokasi serah terima" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-brand-600/30 focus:border-brand-600 transition" />
+            </div>
+            <div class="space-y-1.5">
+              <label class="font-semibold text-slate-700">Tanggal Analisis</label>
+              <input type="date" data-bind="package.date" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-brand-600/30 focus:border-brand-600 transition" />
+            </div>
+            <div class="space-y-1.5 md:col-span-2">
+              <label class="font-semibold text-slate-700">Uraian Kebutuhan / Latar Belakang</label>
+              <textarea data-bind="package.need" rows="3" placeholder="Jelaskan secara ringkas kebutuhan dan latar belakang pengadaan..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-brand-600/30 focus:border-brand-600 transition"></textarea>
+            </div>
           </div>
         </div>
-      </div>
-    </section>
+
+        <!-- II. Analisis Lima Unsur Pasar -->
+        <div class="space-y-4">
+          <h3 class="font-display text-sm sm:text-base font-extrabold text-slate-900 bg-slate-100 px-3.5 py-2 rounded-xl border-l-4 border-brand-600">
+            II. Analisis Lima Unsur Pasar (Pasal 12 ayat 6 Perlem LKPP No. 2/2026)
+          </h3>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs sm:text-[13px]">
+            <div class="space-y-1.5">
+              <label class="font-semibold text-slate-700">1. Ketersediaan barang/jasa dan penyedia katalog</label>
+              <textarea data-bind="analysis.availability" rows="3" placeholder="Produk/penyedia yang ditemukan, status tayang, ketersediaan..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-brand-600/30 focus:border-brand-600 transition"></textarea>
+            </div>
+            <div class="space-y-1.5">
+              <label class="font-semibold text-slate-700">2. Volume dan spesifikasi</label>
+              <textarea data-bind="analysis.volume" rows="3" placeholder="Kesesuaian volume dan spesifikasi kebutuhan dengan pasar..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-brand-600/30 focus:border-brand-600 transition"></textarea>
+            </div>
+            <div class="space-y-1.5">
+              <label class="font-semibold text-slate-700">3. Kemampuan penyedia: waktu, lokasi, layanan</label>
+              <textarea data-bind="analysis.capability" rows="3" placeholder="Waktu pemenuhan, lokasi, distribusi, instalasi, garansi..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-brand-600/30 focus:border-brand-600 transition"></textarea>
+            </div>
+            <div class="space-y-1.5">
+              <label class="font-semibold text-slate-700">4. Kesesuaian dengan kategori</label>
+              <textarea data-bind="analysis.category" rows="3" placeholder="Kategori produk/jasa dan ketentuan yang relevan..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-brand-600/30 focus:border-brand-600 transition"></textarea>
+            </div>
+            <div class="space-y-1.5 md:col-span-2">
+              <label class="font-semibold text-slate-700">5. Perbandingan harga katalog dan produk sejenis di luar katalog</label>
+              <textarea data-bind="analysis.priceComparison" rows="3" placeholder="Ringkasan perbandingan dan keterbandingan harga..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-brand-600/30 focus:border-brand-600 transition"></textarea>
+            </div>
+            <div class="space-y-1.5 md:col-span-2">
+              <label class="font-semibold text-slate-700">Kesimpulan Analisis Pasar</label>
+              <textarea data-bind="analysis.conclusion" rows="3" placeholder="Kesimpulan menyeluruh atas 5 unsur analisis pasar..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-brand-600/30 focus:border-brand-600 transition"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- III. Pertimbangan Metode dan Pelaksanaan -->
+        <div class="space-y-4">
+          <h3 class="font-display text-sm sm:text-base font-extrabold text-slate-900 bg-slate-100 px-3.5 py-2 rounded-xl border-l-4 border-brand-600">
+            III. Pertimbangan Metode &amp; Pelaksana Pemilihan
+          </h3>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs sm:text-[13px]">
+            <div class="space-y-1.5">
+              <label class="font-semibold text-slate-700">Ketersediaan di Katalog Elektronik</label>
+              <select data-bind="decision.catalogue" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 bg-white focus:outline-none focus:ring-2 focus:ring-brand-600/30 focus:border-brand-600 transition">
+                <option value="">Pilih</option>
+                <option>Tersedia</option>
+                <option>Tidak tersedia</option>
+                <option>Tersedia sebagian</option>
+                <option>Belum dapat dipastikan</option>
+              </select>
+            </div>
+            <div class="space-y-1.5">
+              <label class="font-semibold text-slate-700">Metode / Strategi yang dipertimbangkan</label>
+              <select data-bind="decision.method" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 bg-white focus:outline-none focus:ring-2 focus:ring-brand-600/30 focus:border-brand-600 transition">
+                <option value="">Pilih</option>
+                <option>E-Purchasing — Pembelian Langsung</option>
+                <option>E-Purchasing — Negosiasi Harga</option>
+                <option>E-Purchasing — Mini-Kompetisi</option>
+                <option>Pengadaan Langsung</option>
+                <option>Metode lainnya (perlu dasar/justifikasi)</option>
+                <option>Belum ditetapkan</option>
+              </select>
+            </div>
+            <div class="space-y-1.5">
+              <label class="font-semibold text-slate-700">Pelaksana yang dipertimbangkan</label>
+              <select data-bind="decision.executor" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 bg-white focus:outline-none focus:ring-2 focus:ring-brand-600/30 focus:border-brand-600 transition">
+                <option value="">Pilih</option>
+                <option>PP</option>
+                <option>PPK</option>
+                <option>Pokja Pemilihan</option>
+                <option>Belum ditetapkan</option>
+              </select>
+            </div>
+            <div class="space-y-1.5">
+              <label class="font-semibold text-slate-700">Nilai Perkiraan Paket (Rp)</label>
+              <input type="number" min="0" data-bind="decision.packageValue" placeholder="0" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-brand-600/30 focus:border-brand-600 transition" />
+            </div>
+            <div class="space-y-1.5 md:col-span-2">
+              <label class="font-semibold text-slate-700">Alasan / Justifikasi Pemilihan Strategi</label>
+              <textarea data-bind="decision.justification" rows="3" placeholder="Jelaskan alasan pemilihan metode dan pelaksana..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-brand-600/30 focus:border-brand-600 transition"></textarea>
+            </div>
+            <div class="space-y-1.5 md:col-span-2">
+              <label class="font-semibold text-slate-700">Catatan / Tindak Lanjut</label>
+              <textarea data-bind="decision.notes" rows="2" placeholder="Catatan tambahan atau tindak lanjut..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-brand-600/30 focus:border-brand-600 transition"></textarea>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
 
     <!-- =================================================================== -->
-    <!-- PANEL 2: MASTER ITEM                                                -->
+    <!-- MASTER ITEM (Skip saat cetak)                                       -->
     <!-- =================================================================== -->
-    <section class="panel bg-white rounded-3xl border border-slate-200 shadow-lg p-6 sm:p-8 space-y-6" id="items">
+    <section class="panel skip-print bg-white rounded-3xl border border-slate-200 shadow-lg p-6 sm:p-8 space-y-6" id="items">
       <div class="border-b-2 border-slate-900 pb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
           <span class="px-2.5 py-1 rounded-md bg-slate-800 text-white text-[11px] font-extrabold uppercase tracking-wider">Master Data</span>
           <h2 class="font-display text-xl font-extrabold text-slate-900 mt-1.5">Master Item Paket</h2>
-          <p class="text-xs text-slate-500 mt-0.5">Daftar ini menjadi sumber item untuk seluruh lampiran. Ubah volume atau nama item di sini agar konsisten di semua bagian.</p>
+          <p class="text-xs text-slate-500 mt-0.5">Daftar ini menjadi sumber item untuk Surat DPP serta Lampiran 1, 2, dan 3. Tidak ikut tercetak sebagai halaman terpisah.</p>
         </div>
         <button onclick="addItem()" class="no-print inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-white bg-brand-600 hover:bg-brand-700 shadow-xs transition cursor-pointer">
           <i data-lucide="plus-circle" class="w-4 h-4"></i>
@@ -367,241 +703,242 @@
     </section>
 
     <!-- =================================================================== -->
-    <!-- PANEL 3: LAMPIRAN 1 - KATALOG                                       -->
+    <!-- GRUP LANDSCAPE: LAMPIRAN 1, 2, DAN 3                                -->
     <!-- =================================================================== -->
-    <section class="panel bg-white rounded-3xl border border-slate-200 shadow-lg p-6 sm:p-8 space-y-6" id="lamp1">
-      <div class="border-b-2 border-slate-900 pb-4">
-        <span class="px-2.5 py-1 rounded-md bg-brand-600 text-white text-[11px] font-extrabold uppercase tracking-wider">Lampiran 1</span>
-        <h2 class="font-display text-xl font-extrabold text-slate-900 mt-1.5">Penelusuran Katalog &amp; Ketersediaan Pasar</h2>
-        <p class="text-xs text-slate-500 mt-0.5">Tambahkan satu atau lebih penyedia untuk setiap item. Daftar penyedia ini otomatis menjadi sumber baris harga pada <strong>Lampiran 2</strong>.</p>
-      </div>
+    <div class="landscape-wrapper space-y-6">
+      <!-- 3. LAMPIRAN 1 - KATALOG -->
+      <section class="panel bg-white rounded-3xl border border-slate-200 shadow-lg p-6 sm:p-8 space-y-6" id="lamp1">
+        <div class="border-b-2 border-slate-900 pb-4">
+          <span class="px-2.5 py-1 rounded-md bg-brand-600 text-white text-[11px] font-extrabold uppercase tracking-wider">Lampiran 1</span>
+          <h2 class="font-display text-xl font-extrabold text-slate-900 mt-1.5">Penelusuran Katalog &amp; Ketersediaan Pasar</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Tambahkan satu atau lebih penyedia untuk setiap item. Daftar penyedia ini otomatis menjadi sumber baris harga pada <strong>Lampiran 2</strong>. <em>(Dicetak dalam mode Landscape)</em></p>
+        </div>
 
-      <div id="catalogList" class="space-y-5"></div>
-    </section>
+        <div id="catalogList" class="space-y-5"></div>
+      </section>
 
-    <!-- =================================================================== -->
-    <!-- PANEL 4: LAMPIRAN 2 - HARGA & STATISTIK                             -->
-    <!-- =================================================================== -->
-    <section class="panel bg-white rounded-3xl border border-slate-200 shadow-lg p-6 sm:p-8 space-y-6" id="lamp2">
-      <div class="border-b-2 border-slate-900 pb-4">
-        <span class="px-2.5 py-1 rounded-md bg-emerald-600 text-white text-[11px] font-extrabold uppercase tracking-wider">Lampiran 2</span>
-        <h2 class="font-display text-xl font-extrabold text-slate-900 mt-1.5">Pengumpulan &amp; Analisis Harga Pasar</h2>
-        <p class="text-xs text-slate-500 mt-0.5">Normalisasi harga mempertimbangkan kesetaraan spesifikasi, volume, waktu, lokasi, pajak, pengiriman, instalasi, garansi, dan komponen relevan lainnya.</p>
-      </div>
+      <!-- 4. LAMPIRAN 2 - HARGA & STATISTIK -->
+      <section class="panel bg-white rounded-3xl border border-slate-200 shadow-lg p-6 sm:p-8 space-y-6" id="lamp2">
+        <div class="border-b-2 border-slate-900 pb-4">
+          <span class="px-2.5 py-1 rounded-md bg-emerald-600 text-white text-[11px] font-extrabold uppercase tracking-wider">Lampiran 2</span>
+          <h2 class="font-display text-xl font-extrabold text-slate-900 mt-1.5">Pengumpulan &amp; Analisis Harga Pasar</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Normalisasi harga mempertimbangkan kesetaraan spesifikasi, volume, waktu, lokasi, pajak, pengiriman, instalasi, garansi, dan komponen relevan lainnya. <em>(Dicetak dalam mode Landscape)</em></p>
+        </div>
 
-      <div class="bg-emerald-50 border border-emerald-200 rounded-2xl px-4 py-3 text-xs text-emerald-900 flex items-start gap-2.5">
-        <i data-lucide="calculator" class="w-4 h-4 text-emerald-600 shrink-0 mt-0.5"></i>
-        <span>Statistik harga (Minimum, Maksimum, Rata-rata, dan Median) dihitung secara otomatis hanya dari sumber yang berstatus <strong>“Dapat dibandingkan”</strong> dan memiliki harga awal &gt; 0.</span>
-      </div>
+        <div class="bg-emerald-50 border border-emerald-200 rounded-2xl px-4 py-3 text-xs text-emerald-900 flex items-start gap-2.5">
+          <i data-lucide="calculator" class="w-4 h-4 text-emerald-600 shrink-0 mt-0.5"></i>
+          <span>Statistik harga (Minimum, Maksimum, Rata-rata, dan Median) dihitung secara otomatis hanya dari sumber yang berstatus <strong>“Dapat dibandingkan”</strong> dan memiliki harga awal &gt; 0.</span>
+        </div>
 
-      <div id="priceList" class="space-y-5"></div>
+        <div id="priceList" class="space-y-5"></div>
 
-      <div class="space-y-2 pt-2">
-        <h3 class="font-display text-sm sm:text-base font-extrabold text-slate-900 bg-slate-100 px-3.5 py-2 rounded-xl border-l-4 border-emerald-600">
-          Dasar Pemilihan Harga &amp; Penjelasan Kewajaran Seluruh Item
-        </h3>
-        <textarea data-bind="priceDecision.reason" rows="3" placeholder="Jelaskan dasar pemilihan harga, keterbandingan sumber, kewajaran harga, dan pertimbangan keseluruhan item paket." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-xs sm:text-[13px] focus:outline-none focus:ring-2 focus:ring-emerald-600/30 focus:border-emerald-600 transition"></textarea>
-      </div>
-
-      <div class="space-y-3 pt-2">
-        <div>
+        <div class="space-y-2 pt-2">
           <h3 class="font-display text-sm sm:text-base font-extrabold text-slate-900 bg-slate-100 px-3.5 py-2 rounded-xl border-l-4 border-emerald-600">
-            Penetapan Harga Wajar / HPS atau Referensi Harga per Item
+            Dasar Pemilihan Harga &amp; Penjelasan Kewajaran Seluruh Item
           </h3>
-          <p class="text-xs text-slate-500 mt-1 pl-1">Tetapkan harga satuan untuk setiap item. Nilai total paket dihitung otomatis dari harga satuan × volume.</p>
+          <textarea data-bind="priceDecision.reason" rows="3" placeholder="Jelaskan dasar pemilihan harga, keterbandingan sumber, kewajaran harga, dan pertimbangan keseluruhan item paket." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-xs sm:text-[13px] focus:outline-none focus:ring-2 focus:ring-emerald-600/30 focus:border-emerald-600 transition"></textarea>
         </div>
-        <div id="priceDecisionList" class="space-y-4"></div>
 
-        <div class="bg-emerald-50 border-2 border-emerald-200 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-2">
-          <span class="text-xs sm:text-sm font-bold text-emerald-900 uppercase tracking-wider">Total Nilai HPS / Referensi Harga Seluruh Item</span>
-          <strong id="packageHpsTotal" class="font-display text-xl sm:text-2xl font-extrabold text-emerald-950">Rp0</strong>
-        </div>
-      </div>
-    </section>
-
-    <!-- =================================================================== -->
-    <!-- PANEL 5: LAMPIRAN 3 - SPESIFIKASI & AFIRMASI                        -->
-    <!-- =================================================================== -->
-    <section class="panel bg-white rounded-3xl border border-slate-200 shadow-lg p-6 sm:p-8 space-y-6" id="lamp3">
-      <div class="border-b-2 border-slate-900 pb-4">
-        <span class="px-2.5 py-1 rounded-md bg-amber-600 text-white text-[11px] font-extrabold uppercase tracking-wider">Lampiran 3</span>
-        <h2 class="font-display text-xl font-extrabold text-slate-900 mt-1.5">Lembar Reviu &amp; Penetapan Spesifikasi Teknis / KAK</h2>
-        <p class="text-xs text-slate-500 mt-0.5">Rincian mutu/kualitas dan kuantitas per item, ketentuan umum waktu serta lokasi/layanan, dan ceklis kebijakan afirmasi.</p>
-      </div>
-
-      <div class="space-y-2.5">
-        <h3 class="font-display text-sm sm:text-base font-extrabold text-slate-900 bg-slate-100 px-3.5 py-2 rounded-xl border-l-4 border-amber-600">
-          A.1 Rincian Spesifikasi Mutu/Kualitas &amp; Kuantitas per Item
-        </h3>
-        <div class="overflow-x-auto rounded-2xl border border-slate-300">
-          <table class="w-full text-xs border-collapse">
-            <thead>
-              <tr class="bg-slate-100 text-slate-800 font-bold border-b border-slate-300">
-                <th class="px-3 py-2.5 text-center w-12 border-r border-slate-300">No.</th>
-                <th class="px-3 py-2.5 text-left w-1/4 border-r border-slate-300">Uraian Item Barang/Jasa</th>
-                <th class="px-3 py-2.5 text-left border-r border-slate-300">Spesifikasi Mutu/Kualitas (merek/tipe bila diperbolehkan, ukuran, kapasitas, material, standar)</th>
-                <th class="px-3 py-2.5 text-center w-32">Jumlah &amp; Satuan</th>
-              </tr>
-            </thead>
-            <tbody id="specTableBody" class="divide-y divide-slate-200"></tbody>
-          </table>
-        </div>
-      </div>
-
-      <div class="space-y-3">
-        <h3 class="font-display text-sm sm:text-base font-extrabold text-slate-900 bg-slate-100 px-3.5 py-2 rounded-xl border-l-4 border-amber-600">
-          A.2 Ketentuan Umum Waktu serta Lokasi &amp; Layanan (Seluruh Item Paket)
-        </h3>
-        <div class="grid grid-cols-1 gap-4 text-xs sm:text-[13px]">
-          <div class="space-y-1.5">
-            <label class="font-semibold text-slate-700">Spesifikasi Waktu</label>
-            <textarea data-bind="specGeneral.time" rows="2" placeholder="Jangka waktu pengiriman/pelaksanaan pekerjaan..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-amber-600/30 focus:border-amber-600 transition"></textarea>
+        <div class="space-y-3 pt-2">
+          <div>
+            <h3 class="font-display text-sm sm:text-base font-extrabold text-slate-900 bg-slate-100 px-3.5 py-2 rounded-xl border-l-4 border-emerald-600">
+              Penetapan Harga Wajar / HPS atau Referensi Harga per Item
+            </h3>
+            <p class="text-xs text-slate-500 mt-1 pl-1">Tetapkan harga satuan untuk setiap item. Nilai total paket dihitung otomatis dari harga satuan × volume.</p>
           </div>
-          <div class="space-y-1.5">
-            <label class="font-semibold text-slate-700">Spesifikasi Lokasi &amp; Layanan</label>
-            <textarea data-bind="specGeneral.location" rows="2" placeholder="Alamat penyerahan, pengiriman, instalasi, pelatihan, garansi..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-amber-600/30 focus:border-amber-600 transition"></textarea>
+          <div id="priceDecisionList" class="space-y-4"></div>
+
+          <div class="bg-emerald-50 border-2 border-emerald-200 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs sm:text-sm font-bold text-emerald-900 uppercase tracking-wider">Total Nilai HPS / Referensi Harga Seluruh Item</span>
+            <strong id="packageHpsTotal" class="font-display text-xl sm:text-2xl font-extrabold text-emerald-950">Rp0</strong>
           </div>
         </div>
-      </div>
+      </section>
 
-      <div class="space-y-2.5">
-        <h3 class="font-display text-sm sm:text-base font-extrabold text-slate-900 bg-slate-100 px-3.5 py-2 rounded-xl border-l-4 border-amber-600">
-          B. Ceklis Pemenuhan Kebijakan Afirmasi &amp; Regulasi Teknis
-        </h3>
-        <div class="overflow-x-auto rounded-2xl border border-slate-300">
-          <table class="w-full text-xs border-collapse">
-            <thead>
-              <tr class="bg-slate-100 text-slate-800 font-bold border-b border-slate-300">
-                <th class="px-3 py-2.5 text-center w-12 border-r border-slate-300">No.</th>
-                <th class="px-3 py-2.5 text-left w-1/4 border-r border-slate-300">Aspek Reviu Kebijakan</th>
-                <th class="px-3 py-2.5 text-left w-48 border-r border-slate-300">Status Pemenuhan</th>
-                <th class="px-3 py-2.5 text-left">Keterangan / Justifikasi PPK</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-slate-200">
-              <tr>
-                <td class="px-3 py-2.5 text-center font-bold border-r border-slate-300">1</td>
-                <td class="px-3 py-2.5 font-semibold border-r border-slate-300">Produk Dalam Negeri (PDN) &amp; TKDN</td>
-                <td class="px-3 py-2.5 border-r border-slate-300">
-                  <select data-bind="affirmation.pdn" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 bg-white">
-                    <option value="">Pilih</option>
-                    <option>Ya (Wajib PDN)</option>
-                    <option>Dikecualikan</option>
-                    <option>Perlu verifikasi</option>
-                  </select>
-                </td>
-                <td class="px-3 py-2.5"><textarea data-bind="affirmation.pdnNote" rows="2" placeholder="Keterangan/justifikasi..." class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5"></textarea></td>
-              </tr>
-              <tr>
-                <td class="px-3 py-2.5 text-center font-bold border-r border-slate-300">2</td>
-                <td class="px-3 py-2.5 font-semibold border-r border-slate-300">Standar Nasional Indonesia (SNI)</td>
-                <td class="px-3 py-2.5 border-r border-slate-300">
-                  <select data-bind="affirmation.sni" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 bg-white">
-                    <option value="">Pilih</option>
-                    <option>Ya</option>
-                    <option>Tidak ada / tidak berlaku</option>
-                    <option>Perlu verifikasi</option>
-                  </select>
-                </td>
-                <td class="px-3 py-2.5"><textarea data-bind="affirmation.sniNote" rows="2" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5"></textarea></td>
-              </tr>
-              <tr>
-                <td class="px-3 py-2.5 text-center font-bold border-r border-slate-300">3</td>
-                <td class="px-3 py-2.5 font-semibold border-r border-slate-300">Produk Usaha Mikro, Kecil &amp; Koperasi (UMKK)</td>
-                <td class="px-3 py-2.5 border-r border-slate-300">
-                  <select data-bind="affirmation.umkk" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 bg-white">
-                    <option value="">Pilih</option>
-                    <option>Ya (UMKK)</option>
-                    <option>Non-UMKK</option>
-                    <option>Perlu verifikasi</option>
-                  </select>
-                </td>
-                <td class="px-3 py-2.5"><textarea data-bind="affirmation.umkkNote" rows="2" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5"></textarea></td>
-              </tr>
-              <tr>
-                <td class="px-3 py-2.5 text-center font-bold border-r border-slate-300">4</td>
-                <td class="px-3 py-2.5 font-semibold border-r border-slate-300">Produk Ramah Lingkungan Hidup</td>
-                <td class="px-3 py-2.5 border-r border-slate-300">
-                  <select data-bind="affirmation.green" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 bg-white">
-                    <option value="">Pilih</option>
-                    <option>Ya</option>
-                    <option>Tidak ada / tidak berlaku</option>
-                    <option>Perlu verifikasi</option>
-                  </select>
-                </td>
-                <td class="px-3 py-2.5"><textarea data-bind="affirmation.greenNote" rows="2" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5"></textarea></td>
-              </tr>
-              <tr>
-                <td class="px-3 py-2.5 text-center font-bold border-r border-slate-300">5</td>
-                <td class="px-3 py-2.5 font-semibold border-r border-slate-300">Kelengkapan Dokumen Barang Impor (jika ada)</td>
-                <td class="px-3 py-2.5 border-r border-slate-300">
-                  <select data-bind="affirmation.import" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 bg-white">
-                    <option value="">Pilih</option>
-                    <option>Wajib</option>
-                    <option>Tidak berlaku</option>
-                    <option>Perlu verifikasi</option>
-                  </select>
-                </td>
-                <td class="px-3 py-2.5"><textarea data-bind="affirmation.importNote" rows="2" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5"></textarea></td>
-              </tr>
-            </tbody>
-          </table>
+      <!-- 5. LAMPIRAN 3 - SPESIFIKASI & AFIRMASI -->
+      <section class="panel bg-white rounded-3xl border border-slate-200 shadow-lg p-6 sm:p-8 space-y-6" id="lamp3">
+        <div class="border-b-2 border-slate-900 pb-4">
+          <span class="px-2.5 py-1 rounded-md bg-amber-600 text-white text-[11px] font-extrabold uppercase tracking-wider">Lampiran 3</span>
+          <h2 class="font-display text-xl font-extrabold text-slate-900 mt-1.5">Lembar Reviu &amp; Penetapan Spesifikasi Teknis / KAK</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Rincian mutu/kualitas dan kuantitas per item, ketentuan umum waktu serta lokasi/layanan, dan ceklis kebijakan afirmasi. <em>(Dicetak dalam mode Landscape)</em></p>
         </div>
-      </div>
 
-      <div class="space-y-2">
-        <h3 class="font-display text-sm sm:text-base font-extrabold text-slate-900 bg-slate-100 px-3.5 py-2 rounded-xl border-l-4 border-amber-600">
-          Kesimpulan Reviu &amp; Penetapan Spesifikasi
-        </h3>
-        <textarea data-bind="specConclusion" rows="3" placeholder="Tuliskan kesimpulan reviu spesifikasi teknis/KAK..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-xs sm:text-[13px] focus:outline-none focus:ring-2 focus:ring-amber-600/30 focus:border-amber-600 transition"></textarea>
-      </div>
-    </section>
+        <div class="space-y-2.5">
+          <h3 class="font-display text-sm sm:text-base font-extrabold text-slate-900 bg-slate-100 px-3.5 py-2 rounded-xl border-l-4 border-amber-600">
+            A.1 Rincian Spesifikasi Mutu/Kualitas &amp; Kuantitas per Item
+          </h3>
+          <div class="overflow-x-auto rounded-2xl border border-slate-300">
+            <table class="w-full text-xs border-collapse">
+              <thead>
+                <tr class="bg-slate-100 text-slate-800 font-bold border-b border-slate-300">
+                  <th class="px-3 py-2.5 text-center w-12 border-r border-slate-300">No.</th>
+                  <th class="px-3 py-2.5 text-left w-1/4 border-r border-slate-300">Uraian Item Barang/Jasa</th>
+                  <th class="px-3 py-2.5 text-left border-r border-slate-300">Spesifikasi Mutu/Kualitas (merek/tipe bila diperbolehkan, ukuran, kapasitas, material, standar)</th>
+                  <th class="px-3 py-2.5 text-center w-32">Jumlah &amp; Satuan</th>
+                </tr>
+              </thead>
+              <tbody id="specTableBody" class="divide-y divide-slate-200"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="space-y-3">
+          <h3 class="font-display text-sm sm:text-base font-extrabold text-slate-900 bg-slate-100 px-3.5 py-2 rounded-xl border-l-4 border-amber-600">
+            A.2 Ketentuan Umum Waktu serta Lokasi &amp; Layanan (Seluruh Item Paket)
+          </h3>
+          <div class="grid grid-cols-1 gap-4 text-xs sm:text-[13px]">
+            <div class="space-y-1.5">
+              <label class="font-semibold text-slate-700">Spesifikasi Waktu</label>
+              <textarea data-bind="specGeneral.time" rows="2" placeholder="Jangka waktu pengiriman/pelaksanaan pekerjaan..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-amber-600/30 focus:border-amber-600 transition"></textarea>
+            </div>
+            <div class="space-y-1.5">
+              <label class="font-semibold text-slate-700">Spesifikasi Lokasi &amp; Layanan</label>
+              <textarea data-bind="specGeneral.location" rows="2" placeholder="Alamat penyerahan, pengiriman, instalasi, pelatihan, garansi..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-amber-600/30 focus:border-amber-600 transition"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <div class="space-y-2.5">
+          <h3 class="font-display text-sm sm:text-base font-extrabold text-slate-900 bg-slate-100 px-3.5 py-2 rounded-xl border-l-4 border-amber-600">
+            B. Ceklis Pemenuhan Kebijakan Afirmasi &amp; Regulasi Teknis
+          </h3>
+          <div class="overflow-x-auto rounded-2xl border border-slate-300">
+            <table class="w-full text-xs border-collapse">
+              <thead>
+                <tr class="bg-slate-100 text-slate-800 font-bold border-b border-slate-300">
+                  <th class="px-3 py-2.5 text-center w-12 border-r border-slate-300">No.</th>
+                  <th class="px-3 py-2.5 text-left w-1/4 border-r border-slate-300">Aspek Reviu Kebijakan</th>
+                  <th class="px-3 py-2.5 text-left w-48 border-r border-slate-300">Status Pemenuhan</th>
+                  <th class="px-3 py-2.5 text-left">Keterangan / Justifikasi PPK</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-200">
+                <tr>
+                  <td class="px-3 py-2.5 text-center font-bold border-r border-slate-300">1</td>
+                  <td class="px-3 py-2.5 font-semibold border-r border-slate-300">Produk Dalam Negeri (PDN) &amp; TKDN</td>
+                  <td class="px-3 py-2.5 border-r border-slate-300">
+                    <select data-bind="affirmation.pdn" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 bg-white">
+                      <option value="">Pilih</option>
+                      <option>Ya (Wajib PDN)</option>
+                      <option>Dikecualikan</option>
+                      <option>Perlu verifikasi</option>
+                    </select>
+                  </td>
+                  <td class="px-3 py-2.5"><textarea data-bind="affirmation.pdnNote" rows="2" placeholder="Keterangan/justifikasi..." class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5"></textarea></td>
+                </tr>
+                <tr>
+                  <td class="px-3 py-2.5 text-center font-bold border-r border-slate-300">2</td>
+                  <td class="px-3 py-2.5 font-semibold border-r border-slate-300">Standar Nasional Indonesia (SNI)</td>
+                  <td class="px-3 py-2.5 border-r border-slate-300">
+                    <select data-bind="affirmation.sni" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 bg-white">
+                      <option value="">Pilih</option>
+                      <option>Ya</option>
+                      <option>Tidak ada / tidak berlaku</option>
+                      <option>Perlu verifikasi</option>
+                    </select>
+                  </td>
+                  <td class="px-3 py-2.5"><textarea data-bind="affirmation.sniNote" rows="2" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5"></textarea></td>
+                </tr>
+                <tr>
+                  <td class="px-3 py-2.5 text-center font-bold border-r border-slate-300">3</td>
+                  <td class="px-3 py-2.5 font-semibold border-r border-slate-300">Produk Usaha Mikro, Kecil &amp; Koperasi (UMKK)</td>
+                  <td class="px-3 py-2.5 border-r border-slate-300">
+                    <select data-bind="affirmation.umkk" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 bg-white">
+                      <option value="">Pilih</option>
+                      <option>Ya (UMKK)</option>
+                      <option>Non-UMKK</option>
+                      <option>Perlu verifikasi</option>
+                    </select>
+                  </td>
+                  <td class="px-3 py-2.5"><textarea data-bind="affirmation.umkkNote" rows="2" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5"></textarea></td>
+                </tr>
+                <tr>
+                  <td class="px-3 py-2.5 text-center font-bold border-r border-slate-300">4</td>
+                  <td class="px-3 py-2.5 font-semibold border-r border-slate-300">Produk Ramah Lingkungan Hidup</td>
+                  <td class="px-3 py-2.5 border-r border-slate-300">
+                    <select data-bind="affirmation.green" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 bg-white">
+                      <option value="">Pilih</option>
+                      <option>Ya</option>
+                      <option>Tidak ada / tidak berlaku</option>
+                      <option>Perlu verifikasi</option>
+                    </select>
+                  </td>
+                  <td class="px-3 py-2.5"><textarea data-bind="affirmation.greenNote" rows="2" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5"></textarea></td>
+                </tr>
+                <tr>
+                  <td class="px-3 py-2.5 text-center font-bold border-r border-slate-300">5</td>
+                  <td class="px-3 py-2.5 font-semibold border-r border-slate-300">Kelengkapan Dokumen Barang Impor (jika ada)</td>
+                  <td class="px-3 py-2.5 border-r border-slate-300">
+                    <select data-bind="affirmation.import" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 bg-white">
+                      <option value="">Pilih</option>
+                      <option>Wajib</option>
+                      <option>Tidak berlaku</option>
+                      <option>Perlu verifikasi</option>
+                    </select>
+                  </td>
+                  <td class="px-3 py-2.5"><textarea data-bind="affirmation.importNote" rows="2" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5"></textarea></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <h3 class="font-display text-sm sm:text-base font-extrabold text-slate-900 bg-slate-100 px-3.5 py-2 rounded-xl border-l-4 border-amber-600">
+            Kesimpulan Reviu &amp; Penetapan Spesifikasi
+          </h3>
+          <textarea data-bind="specConclusion" rows="3" placeholder="Tuliskan kesimpulan reviu spesifikasi teknis/KAK..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-xs sm:text-[13px] focus:outline-none focus:ring-2 focus:ring-amber-600/30 focus:border-amber-600 transition"></textarea>
+        </div>
+      </section>
+    </div>
 
     <!-- =================================================================== -->
-    <!-- PANEL 6: RINGKASAN & VALIDASI                                       -->
+    <!-- GRUP PORTRAIT BAWAH: FINALISASI                                     -->
     <!-- =================================================================== -->
-    <section class="panel bg-white rounded-3xl border border-slate-200 shadow-lg p-6 sm:p-8 space-y-6" id="ringkasan">
-      <div class="border-b-2 border-slate-900 pb-4">
-        <span class="px-2.5 py-1 rounded-md bg-slate-900 text-white text-[11px] font-extrabold uppercase tracking-wider">Finalisasi</span>
-        <h2 class="font-display text-xl font-extrabold text-slate-900 mt-1.5">Ringkasan &amp; Validasi Akhir</h2>
-      </div>
-
-      <div id="summary" class="space-y-5"></div>
-
-      <div class="space-y-3 pt-2">
-        <h3 class="font-display text-sm sm:text-base font-extrabold text-slate-900 bg-slate-100 px-3.5 py-2 rounded-xl border-l-4 border-brand-600">
-          Daftar Periksa Sebelum Finalisasi
-        </h3>
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs">
-          <label class="flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer hover:bg-brand-50/40 transition">
-            <input type="checkbox" data-check="v1" class="accent-brand-600 w-4 h-4" /> <span>Identitas paket telah diisi</span>
-          </label>
-          <label class="flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer hover:bg-brand-50/40 transition">
-            <input type="checkbox" data-check="v2" class="accent-brand-600 w-4 h-4" /> <span>Seluruh item kebutuhan telah dicatat</span>
-          </label>
-          <label class="flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer hover:bg-brand-50/40 transition">
-            <input type="checkbox" data-check="v3" class="accent-brand-600 w-4 h-4" /> <span>Bukti penelusuran katalog/harga tersedia</span>
-          </label>
-          <label class="flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer hover:bg-brand-50/40 transition">
-            <input type="checkbox" data-check="v4" class="accent-brand-600 w-4 h-4" /> <span>Harga telah dinormalisasi &amp; dibandingkan</span>
-          </label>
-          <label class="flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer hover:bg-brand-50/40 transition">
-            <input type="checkbox" data-check="v5" class="accent-brand-600 w-4 h-4" /> <span>Spesifikasi/KAK telah direviu</span>
-          </label>
-          <label class="flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer hover:bg-brand-50/40 transition">
-            <input type="checkbox" data-check="v6" class="accent-brand-600 w-4 h-4" /> <span>Metode dan pelaksana telah dipertimbangkan</span>
-          </label>
+    <div class="portrait-group-bottom">
+      <section class="panel bg-white rounded-3xl border border-slate-200 shadow-lg p-6 sm:p-8 space-y-6" id="ringkasan">
+        <div class="border-b-2 border-slate-900 pb-4">
+          <span class="px-2.5 py-1 rounded-md bg-slate-900 text-white text-[11px] font-extrabold uppercase tracking-wider">Finalisasi</span>
+          <h2 class="font-display text-xl font-extrabold text-slate-900 mt-1.5">Ringkasan &amp; Validasi Akhir</h2>
         </div>
-      </div>
 
-      <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-xs text-amber-900 flex items-start gap-2.5">
-        <i data-lucide="shield-alert" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5"></i>
-        <span>Validasi ini merupakan alat bantu administratif. Sistem tidak menetapkan sendiri kewajaran harga, metode pengadaan, pemenuhan kewajiban <em>e-purchasing</em>, atau keputusan PPK.</span>
-      </div>
-    </section>
+        <div id="summary" class="space-y-5"></div>
+
+        <div class="space-y-3 pt-2">
+          <h3 class="font-display text-sm sm:text-base font-extrabold text-slate-900 bg-slate-100 px-3.5 py-2 rounded-xl border-l-4 border-brand-600">
+            Daftar Periksa Sebelum Finalisasi
+          </h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs">
+            <label class="flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer hover:bg-brand-50/40 transition">
+              <input type="checkbox" data-check="v1" class="accent-brand-600 w-4 h-4" /> <span>Identitas paket telah diisi</span>
+            </label>
+            <label class="flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer hover:bg-brand-50/40 transition">
+              <input type="checkbox" data-check="v2" class="accent-brand-600 w-4 h-4" /> <span>Seluruh item kebutuhan telah dicatat</span>
+            </label>
+            <label class="flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer hover:bg-brand-50/40 transition">
+              <input type="checkbox" data-check="v3" class="accent-brand-600 w-4 h-4" /> <span>Bukti penelusuran katalog/harga tersedia</span>
+            </label>
+            <label class="flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer hover:bg-brand-50/40 transition">
+              <input type="checkbox" data-check="v4" class="accent-brand-600 w-4 h-4" /> <span>Harga telah dinormalisasi &amp; dibandingkan</span>
+            </label>
+            <label class="flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer hover:bg-brand-50/40 transition">
+              <input type="checkbox" data-check="v5" class="accent-brand-600 w-4 h-4" /> <span>Spesifikasi/KAK telah direviu</span>
+            </label>
+            <label class="flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer hover:bg-brand-50/40 transition">
+              <input type="checkbox" data-check="v6" class="accent-brand-600 w-4 h-4" /> <span>Metode dan pelaksana telah dipertimbangkan</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-xs text-amber-900 flex items-start gap-2.5">
+          <i data-lucide="shield-alert" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5"></i>
+          <span>Validasi ini merupakan alat bantu administratif. Sistem tidak menetapkan sendiri kewajaran harga, metode pengadaan, pemenuhan kewajiban <em>e-purchasing</em>, atau keputusan PPK.</span>
+        </div>
+      </section>
+    </div>
 
     <footer class="no-print text-center text-xs text-slate-500 py-4">
-      Formulir Analisis Pasar V2.3 · Aplikasi HTML Mandiri · Pastikan dasar hukum dan ketentuan kategori diverifikasi sebelum digunakan sebagai dokumen resmi.
+      Aplikasi Bantu V 2.7 · Formulir DPP dan Analisis Pasar (Barang &amp; Jasa Lainnya) · Pastikan dasar hukum dan ketentuan kategori diverifikasi sebelum digunakan sebagai dokumen resmi.
     </footer>
   </main>
 
@@ -610,6 +947,32 @@
       package: { code: "", name: "", opd: "", ppk: "", fund: "", year: 2026, location: "", date: "", need: "" },
       analysis: { availability: "", volume: "", capability: "", category: "", priceComparison: "", conclusion: "" },
       decision: { catalogue: "", method: "", executor: "", packageValue: "", justification: "", notes: "" },
+      dpp: {
+        kopImageDataUrl: "",
+        place: "Singasana",
+        date: "",
+        number: "",
+        nature: "Biasa",
+        attachment: "1 (satu) gabung",
+        subject: "Dokumen Persiapan Pengadaan Barang /Jasa",
+        consolidationType: "Non-Konsolidasi",
+        program: "",
+        activity: "",
+        subActivity: "",
+        division: "",
+        dpaNo: "",
+        pagu: "",
+        rupCode: "",
+        disbursementMethod: "",
+        paymentTerm: "",
+        deliveryLocation: "",
+        deliverySchedule: "",
+        warranty: "",
+        signerTitle: "",
+        signerName: "",
+        signerRank: "",
+        signerNip: ""
+      },
       items: [],
       catalog: {},
       prices: {},
@@ -624,6 +987,70 @@
     const uid = () => Math.random().toString(36).slice(2, 10);
     const rupiah = n => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(Number(n) || 0);
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+    /* Salin nilai input/select/textarea ke .print-mirror saat cetak */
+    function preparePrintView() {
+      cleanupPrintView();
+      const panels = document.querySelectorAll('section.panel:not(.skip-print)');
+      panels.forEach(panel => {
+        if (panel.id === 'dpp') return;
+        panel.querySelectorAll('input, select, textarea').forEach(el => {
+          if (el.type === 'checkbox' || el.type === 'radio' || el.type === 'file' || el.type === 'hidden') return;
+          if (el.closest('.no-print')) return;
+
+          let text = '';
+          if (el.tagName === 'SELECT') {
+            const opt = el.options[el.selectedIndex];
+            text = (opt && opt.value !== '') ? opt.text : '-';
+          } else if (el.type === 'number') {
+            const val = el.value;
+            if (val === '' || val === null) {
+              text = '-';
+            } else {
+              const num = Number(val);
+              const isPrice = el.closest('td')?.classList.contains('text-right') || el.placeholder === '0' || (el.dataset.bind && el.dataset.bind.toLowerCase().includes('value'));
+              text = (isPrice && Number.isFinite(num)) ? num.toLocaleString('id-ID') : String(val);
+            }
+          } else if (el.type === 'date') {
+            text = el.value ? formatTanggalIndo(el.value) : '-';
+          } else {
+            text = el.value && el.value.trim() ? el.value : '-';
+          }
+
+          const mirror = document.createElement('div');
+          mirror.className = 'print-mirror';
+          mirror.textContent = text;
+          el.classList.add('has-print-mirror');
+          el.parentNode.insertBefore(mirror, el.nextSibling);
+        });
+      });
+    }
+
+    function cleanupPrintView() {
+      document.querySelectorAll('.print-mirror').forEach(el => el.remove());
+      document.querySelectorAll('.has-print-mirror').forEach(el => el.classList.remove('has-print-mirror'));
+    }
+
+    function printDocument() {
+      preparePrintView();
+      window.print();
+    }
+
+    window.addEventListener('beforeprint', preparePrintView);
+    window.addEventListener('afterprint', cleanupPrintView);
+
+    function getTotalHps() {
+      return (state.items || []).reduce((a, it) => a + (Number(state.priceDecision?.items?.[it.id]?.unitPrice) || 0) * (Number(it.volume) || 0), 0);
+    }
+
+    function getRecipientText() {
+      const hps = getTotalHps();
+      if (hps > 200000000) {
+        return "Kepala Bagian Pengadaan Barang dan Jasa Setda Kabupaten Tabanan";
+      }
+      const opd = (state.package?.opd || '').trim() || '[Perangkat Daerah]';
+      return `Pejabat Pengadaan Pada ${opd}`;
+    }
 
     function showToast(msg, isError = false) {
       const el = document.getElementById('toast');
@@ -659,6 +1086,30 @@
       };
       okBtn.onclick = () => { cleanup(); onConfirm(); };
       cancelBtn.onclick = cleanup;
+    }
+
+    function handleKopUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      if (!file.type.startsWith('image/')) {
+        showToast('File harus berupa gambar (PNG/JPG/WEBP).', true);
+        event.target.value = '';
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        state.dpp.kopImageDataUrl = e.target.result;
+        renderDppPreview();
+        showToast('Gambar kop surat berhasil dipasang pada Surat DPP.');
+      };
+      reader.readAsDataURL(file);
+      event.target.value = '';
+    }
+
+    function removeKopImage() {
+      state.dpp.kopImageDataUrl = '';
+      renderDppPreview();
+      showToast('Gambar kop surat telah dihapus.');
     }
 
     function ensureItemData(id) {
@@ -753,21 +1204,21 @@
               <span class="text-slate-300 text-xs">Vol: <strong class="text-white">${it.volume} ${esc(it.unit)}</strong></span>
             </div>
             <div class="overflow-x-auto">
-              <table class="w-full text-xs border-collapse min-w-[1050px]">
+              <table class="w-full text-xs border-collapse min-w-[1000px]">
                 <thead>
                   <tr class="bg-slate-100 text-slate-800 font-bold border-b border-slate-300">
-                    <th class="px-2.5 py-2 border-r border-slate-300 text-left">Nama Penyedia</th>
-                    <th class="px-2.5 py-2 border-r border-slate-300 text-left">Produk / tautan katalog</th>
-                    <th class="px-2.5 py-2 border-r border-slate-300 text-left w-36">Status katalog</th>
-                    <th class="px-2.5 py-2 border-r border-slate-300 text-left w-24">Stok / vol</th>
-                    <th class="px-2.5 py-2 border-r border-slate-300 text-left w-24">Est. waktu</th>
-                    <th class="px-2.5 py-2 border-r border-slate-300 text-left w-28">Lokasi / layanan</th>
-                    <th class="px-2.5 py-2 border-r border-slate-300 text-left w-32">PDN/Impor</th>
-                    <th class="px-2.5 py-2 border-r border-slate-300 text-left w-20">TKDN</th>
-                    <th class="px-2.5 py-2 border-r border-slate-300 text-left w-20">SNI</th>
-                    <th class="px-2.5 py-2 border-r border-slate-300 text-left w-32">Kesesuaian</th>
-                    <th class="px-2.5 py-2 border-r border-slate-300 text-left">Bukti / catatan</th>
-                    <th class="no-print px-2 py-2 text-center w-10"></th>
+                    <th class="px-2 py-2 border-r border-slate-300 text-left w-[11%]">Nama Penyedia</th>
+                    <th class="px-2 py-2 border-r border-slate-300 text-left w-[18%]">Produk / tautan katalog</th>
+                    <th class="px-2 py-2 border-r border-slate-300 text-left w-[9%]">Status katalog</th>
+                    <th class="px-2 py-2 border-r border-slate-300 text-left w-[6%]">Stok</th>
+                    <th class="px-2 py-2 border-r border-slate-300 text-left w-[6%]">Waktu</th>
+                    <th class="px-2 py-2 border-r border-slate-300 text-left w-[20%]">Lokasi / layanan</th>
+                    <th class="px-2 py-2 border-r border-slate-300 text-left w-[6%]">PDN</th>
+                    <th class="px-2 py-2 border-r border-slate-300 text-left w-[5%]">TKDN</th>
+                    <th class="px-2 py-2 border-r border-slate-300 text-left w-[5%]">SNI</th>
+                    <th class="px-2 py-2 border-r border-slate-300 text-left w-[7%]">Sesuai</th>
+                    <th class="px-2 py-2 border-r border-slate-300 text-left w-[7%]">Bukti</th>
+                    <th class="no-print px-2 py-2 text-center w-8"></th>
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-200">
@@ -842,14 +1293,14 @@
               <table class="w-full text-xs border-collapse min-w-[850px]">
                 <thead>
                   <tr class="bg-slate-100 text-slate-800 font-bold border-b border-slate-300">
-                    <th class="px-2.5 py-2 border-r border-slate-300 text-left">Nama Penyedia (dari Lampiran 1)</th>
-                    <th class="px-2.5 py-2 border-r border-slate-300 text-left">Produk / sumber</th>
-                    <th class="px-2.5 py-2 border-r border-slate-300 text-left w-32">Tanggal</th>
-                    <th class="px-2.5 py-2 border-r border-slate-300 text-right w-32">Harga awal (Rp)</th>
-                    <th class="px-2.5 py-2 border-r border-slate-300 text-right w-32">Penyesuaian (+/- Rp)</th>
-                    <th class="px-2.5 py-2 border-r border-slate-300 text-right w-36 bg-emerald-50">Harga normalisasi</th>
-                    <th class="px-2.5 py-2 border-r border-slate-300 text-left w-40">Status pembanding</th>
-                    <th class="px-2.5 py-2 text-left">Bukti / catatan</th>
+                    <th class="px-2.5 py-2 border-r border-slate-300 text-left w-[15%]">Nama Penyedia</th>
+                    <th class="px-2.5 py-2 border-r border-slate-300 text-left w-[24%]">Produk / sumber</th>
+                    <th class="px-2.5 py-2 border-r border-slate-300 text-left w-[10%]">Tanggal</th>
+                    <th class="px-2.5 py-2 border-r border-slate-300 text-right w-[10%]">Harga awal (Rp)</th>
+                    <th class="px-2.5 py-2 border-r border-slate-300 text-right w-[8%]">Adjust (+/-)</th>
+                    <th class="px-2.5 py-2 border-r border-slate-300 text-right w-[11%] bg-emerald-50">Normalisasi</th>
+                    <th class="px-2.5 py-2 border-r border-slate-300 text-left w-[12%]">Status pembanding</th>
+                    <th class="px-2.5 py-2 text-left w-[10%]">Bukti / catatan</th>
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-200">
@@ -861,8 +1312,8 @@
                         <td class="px-2.5 py-2 border-r border-slate-200 font-semibold text-slate-900">${esc(v.name || '(Belum diisi di Lampiran 1)')}</td>
                         <td class="px-2.5 py-2 border-r border-slate-200 text-slate-600">${esc(v.product || '-')}</td>
                         <td class="p-1.5 border-r border-slate-200"><input type="date" class="w-full rounded-lg border border-slate-300 px-2 py-1" value="${esc(v.priceDate)}" onchange="setProvider('${it.id}',${j},'priceDate',this.value);renderPrices()" /></td>
-                        <td class="p-1.5 border-r border-slate-200"><input type="number" min="0" class="w-full text-right rounded-lg border border-slate-300 px-2 py-1" value="${v.price}" onchange="setProvider('${it.id}',${j},'price',this.value);renderPrices()" /></td>
-                        <td class="p-1.5 border-r border-slate-200"><input type="number" class="w-full text-right rounded-lg border border-slate-300 px-2 py-1" value="${v.adjust}" onchange="setProvider('${it.id}',${j},'adjust',this.value);renderPrices()" /></td>
+                        <td class="p-1.5 border-r border-slate-200 text-right"><input type="number" min="0" class="w-full text-right rounded-lg border border-slate-300 px-2 py-1" value="${v.price}" onchange="setProvider('${it.id}',${j},'price',this.value);renderPrices()" /></td>
+                        <td class="p-1.5 border-r border-slate-200 text-right"><input type="number" class="w-full text-right rounded-lg border border-slate-300 px-2 py-1" value="${v.adjust}" onchange="setProvider('${it.id}',${j},'adjust',this.value);renderPrices()" /></td>
                         <td class="px-2.5 py-2 border-r border-slate-200 text-right font-bold text-emerald-900 bg-emerald-50/40">${rupiah(norm)}</td>
                         <td class="p-1.5 border-r border-slate-200"><select class="w-full rounded-lg border border-slate-300 px-1.5 py-1 bg-white" onchange="setProvider('${it.id}',${j},'comparable',this.value);renderPrices()">${opts(['Dapat dibandingkan', 'Tidak dapat dibandingkan', 'Perlu verifikasi'], v.comparable)}</select></td>
                         <td class="p-1.5"><input class="w-full rounded-lg border border-slate-300 px-2 py-1" value="${esc(v.priceEvidence)}" onchange="setProvider('${it.id}',${j},'priceEvidence',this.value)" /></td>
@@ -911,7 +1362,7 @@
       }).join('');
 
       updatePriceStats();
-      let grand = state.items.reduce((a, it) => a + (Number(state.priceDecision.items[it.id]?.unitPrice) || 0) * (Number(it.volume) || 0), 0);
+      const grand = getTotalHps();
       document.getElementById('packageHpsTotal').textContent = rupiah(grand);
     }
 
@@ -919,6 +1370,7 @@
       state.priceDecision.items[id] ??= { type: '', unitPrice: 0 };
       state.priceDecision.items[id][k] = k === 'unitPrice' ? Number(v) : v;
       renderPrices();
+      renderDppPreview();
       renderSummary();
     }
 
@@ -992,7 +1444,7 @@
     function renderSummary() {
       const missing = state.items.filter(x => !x.name.trim()).length;
       const priceN = Object.values(state.catalog).flatMap(c => c?.providers || []).filter(v => Number(v.price) > 0).length;
-      const grandTotal = state.items.reduce((a, it) => a + (Number(state.priceDecision.items[it.id]?.unitPrice) || 0) * (Number(it.volume) || 0), 0);
+      const grandTotal = getTotalHps();
 
       document.getElementById('summary').innerHTML = `
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -1057,9 +1509,230 @@
       renderCatalog();
       renderPrices();
       renderSpecs();
+      renderDppPreview();
       renderSummary();
       bindValues();
       lucide.createIcons();
+    }
+
+    function formatTanggalIndo(isoDate) {
+      if (!isoDate) return '..........................';
+      const months = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+      const parts = isoDate.split('-');
+      if (parts.length !== 3) return isoDate;
+      return `${Number(parts[2])} ${months[Number(parts[1]) - 1] || ''} ${parts[0]}`;
+    }
+
+    function renderDppPreview() {
+      const d = state.dpp ?? (state.dpp = {
+        kopImageDataUrl: "",
+        place: "Singasana", date: "",
+        number: "", nature: "Biasa", attachment: "1 (satu) gabung",
+        subject: "Dokumen Persiapan Pengadaan Barang /Jasa",
+        consolidationType: "Non-Konsolidasi",
+        program: "", activity: "", subActivity: "", division: "", dpaNo: "", pagu: "", rupCode: "",
+        disbursementMethod: "", paymentTerm: "", deliveryLocation: "", deliverySchedule: "", warranty: "",
+        signerTitle: "", signerName: "", signerRank: "", signerNip: ""
+      });
+
+      const btnRemove = document.getElementById('btnRemoveKop');
+      const statusInfo = document.getElementById('kopStatusInfo');
+      if (d.kopImageDataUrl) {
+        if (btnRemove) btnRemove.classList.remove('hidden');
+        if (statusInfo) statusInfo.textContent = 'Kop surat gambar aktif (hanya ditampilkan pada header Surat DPP saat dicetak).';
+      } else {
+        if (btnRemove) btnRemove.classList.add('hidden');
+        if (statusInfo) statusInfo.textContent = 'Belum ada gambar kop surat yang diunggah.';
+      }
+
+      const isKonsolidasi = d.consolidationType === 'Konsolidasi';
+      document.querySelectorAll('.dpp-prog-field').forEach(el => {
+        el.style.display = isKonsolidasi ? 'none' : '';
+      });
+
+      const methodEl = document.getElementById('dppMethodMirror');
+      if (methodEl) methodEl.value = state.decision?.method || '';
+
+      const recipientText = getRecipientText();
+      const recipientMirror = document.getElementById('dppRecipientMirror');
+      if (recipientMirror) recipientMirror.value = recipientText;
+
+      const preview = document.getElementById('dppPreview');
+      if (!preview) return;
+
+      const signerNameDisplay = d.signerName?.trim() || state.package?.ppk || '................................';
+      const paguDisplay = d.pagu ? rupiah(d.pagu) : 'Rp ........................';
+      const methodDisplay = state.decision?.method || '........................';
+      const locDisplay = d.deliveryLocation?.trim() || state.package?.location || '-';
+
+      const kopHeaderHtml = d.kopImageDataUrl
+        ? `<div class="kop-surat-print-wrapper w-full pb-3 mb-4 border-b-2 border-slate-900">
+             <img src="${d.kopImageDataUrl}" alt="Kop Surat Instansi" class="w-full h-auto object-contain block mx-auto" />
+           </div>`
+        : '';
+
+      const progRows = isKonsolidasi ? '' : `
+              <tr><td class="py-1 w-52 align-top">Nama Program</td><td class="py-1 w-4 align-top">:</td><td class="py-1">${esc(d.program || '-')}</td></tr>
+              <tr><td class="py-1 align-top">Nama Kegiatan</td><td class="py-1 align-top">:</td><td class="py-1">${esc(d.activity || '-')}</td></tr>
+              <tr><td class="py-1 align-top">Nama Sub Kegiatan</td><td class="py-1 align-top">:</td><td class="py-1">${esc(d.subActivity || '-')}</td></tr>`;
+
+      const dppItemRows = (state.items && state.items.length)
+        ? state.items.map((it, idx) => `
+            <tr>
+              <td class="border border-slate-300 px-2.5 py-1.5 text-center">${idx + 1}</td>
+              <td class="border border-slate-300 px-2.5 py-1.5">${esc(it.name || '-')}</td>
+              <td class="border border-slate-300 px-2.5 py-1.5 text-center">${esc(it.volume || 0)} ${esc(it.unit || '')}</td>
+              <td class="border border-slate-300 px-2.5 py-1.5">${esc(state.specs[it.id]?.quality || it.description || '-')}</td>
+            </tr>`).join('')
+        : `<tr><td colspan="4" class="border border-slate-300 px-2.5 py-2 text-center text-slate-400 italic">Belum ada item pada Master Item</td></tr>`;
+
+      preview.innerHTML = `
+        ${kopHeaderHtml}
+        <div class="space-y-3 text-xs sm:text-[13px]">
+          <p class="text-right">${esc(d.place || 'Singasana')}, ${esc(formatTanggalIndo(d.date))}</p>
+
+          <table class="header-surat-table w-full border-collapse">
+            <tbody>
+              <tr>
+                <td class="w-24 align-top">Nomor</td>
+                <td class="w-4 align-top">:</td>
+                <td class="align-top">${esc(d.number || '027/ ... /Um')}</td>
+              </tr>
+              <tr>
+                <td class="align-top">Sifat</td>
+                <td class="align-top">:</td>
+                <td class="align-top">${esc(d.nature || 'Biasa')}</td>
+              </tr>
+              <tr>
+                <td class="align-top">Lampiran</td>
+                <td class="align-top">:</td>
+                <td class="align-top">${esc(d.attachment || '1 (satu) gabung')}</td>
+              </tr>
+              <tr>
+                <td class="align-top">Hal</td>
+                <td class="align-top">:</td>
+                <td class="align-top">${esc(d.subject || 'Dokumen Persiapan Pengadaan Barang /Jasa')}</td>
+              </tr>
+              <tr>
+                <td colspan="3" class="h-3"></td>
+              </tr>
+              <tr>
+                <td class="align-top">Yth.</td>
+                <td class="align-top">:</td>
+                <td class="align-top">
+                  <p>${esc(recipientText)}</p>
+                  <p>di-</p>
+                  <p class="pl-4">Tempat</p>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="space-y-3 pt-2">
+          <p>
+            Sehubungan dengan pelaksanaan pengadaan barang/jasa pada <strong>${esc(d.division || 'Bidang ...')}</strong>, bersama ini disampaikan Dokumen Persiapan Pengadaan dengan rincian sebagai berikut:
+          </p>
+          <table class="w-full text-xs sm:text-[13px] border-collapse">
+            <tbody>${progRows}
+              <tr><td class="py-1 w-52 align-top">Bidang / Bagian</td><td class="py-1 w-4 align-top">:</td><td class="py-1">${esc(d.division || '-')}</td></tr>
+              <tr><td class="py-1 align-top">Metode Pengadaan</td><td class="py-1 align-top">:</td><td class="py-1 font-semibold">${esc(methodDisplay)}</td></tr>
+              <tr><td class="py-1 align-top">No. DPA</td><td class="py-1 align-top">:</td><td class="py-1">${esc(d.dpaNo || '-')}</td></tr>
+              <tr><td class="py-1 align-top">Pagu</td><td class="py-1 align-top">:</td><td class="py-1 font-semibold">${esc(paguDisplay)}</td></tr>
+              <tr><td class="py-1 align-top">Kode RUP</td><td class="py-1 align-top">:</td><td class="py-1">${esc(d.rupCode || '-')}</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="space-y-2 pt-2">
+          <p class="font-bold">Rincian Dokumen Persiapan Pengadaan &amp; Informasi Lainnya:</p>
+          <table class="w-full text-xs sm:text-[13px] border-collapse">
+            <tbody>
+              <tr>
+                <td class="py-1.5 w-72 align-top"><strong>a.</strong> Spesifikasi Mutu/Kualitas dan Spesifikasi Jumlah</td>
+                <td class="py-1.5 w-4 align-top">:</td>
+                <td class="py-1.5">
+                  <div class="overflow-x-auto mt-1">
+                    <table class="w-full text-xs border border-slate-300 border-collapse">
+                      <thead>
+                        <tr class="bg-slate-100 font-bold text-slate-800">
+                          <th class="border border-slate-300 px-2.5 py-1.5 text-center w-10">No</th>
+                          <th class="border border-slate-300 px-2.5 py-1.5 text-left">Uraian</th>
+                          <th class="border border-slate-300 px-2.5 py-1.5 text-center w-32">Spesifikasi Jumlah</th>
+                          <th class="border border-slate-300 px-2.5 py-1.5 text-left">Spesifikasi teknis mutu/kualitas</th>
+                        </tr>
+                      </thead>
+                      <tbody>${dppItemRows}</tbody>
+                    </table>
+                  </div>
+                </td>
+              </tr>
+              <tr>
+                <td class="py-1.5 align-top"><strong>b.</strong> Spesifikasi Waktu</td>
+                <td class="py-1.5 align-top">:</td>
+                <td class="py-1.5 space-y-2">
+                  <div>
+                    <p class="font-semibold">Lokasi kedatangan barang:</p>
+                    <p>${esc(locDisplay)}</p>
+                  </div>
+                  <div>
+                    <p class="font-semibold">Jadwal kedatangan barang/Jasa:</p>
+                    <p>${esc(d.deliverySchedule || '-')}</p>
+                  </div>
+                </td>
+              </tr>
+              <tr>
+                <td class="py-1.5 align-top"><strong>c.</strong> Spesifikasi Layanan</td>
+                <td class="py-1.5 align-top">:</td>
+                <td class="py-1.5">${esc(d.warranty || '-')}</td>
+              </tr>
+              <tr>
+                <td class="py-1.5 align-top"><strong>d.</strong> Pembayaran prestasi pekerjaan</td>
+                <td class="py-1.5 align-top">:</td>
+                <td class="py-1.5">${esc(d.paymentTerm || '-')}</td>
+              </tr>
+              <tr>
+                <td class="py-1.5 align-top"><strong>e.</strong> Prioritas Penggunaan Produk Dalam Negeri, memilih dengan urutan/prioritas</td>
+                <td class="py-1.5 align-top">:</td>
+                <td class="py-1.5">Terlampir</td>
+              </tr>
+              <tr>
+                <td class="py-1.5 align-top"><strong>f.</strong> Perhitungan Perkiraan Anggaran Biaya</td>
+                <td class="py-1.5 align-top">:</td>
+                <td class="py-1.5">Terlampir</td>
+              </tr>
+              <tr>
+                <td class="py-1.5 align-top"><strong>g.</strong> Informasi lainnya</td>
+                <td class="py-1.5 align-top">:</td>
+                <td class="py-1.5 space-y-2">
+                  <div>
+                    <p class="font-semibold">1). Metode Pencairan Dana</p>
+                    <p class="pl-5">${esc(d.disbursementMethod || '-')}</p>
+                  </div>
+                  <div>
+                    <p class="font-semibold">2). Reviu Pasar</p>
+                    <p class="pl-5">Hasil Reviu Pasar yang dilakukan oleh PPK sebagai terlampir</p>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="flex justify-end pt-8 avoid-break">
+          <div class="w-full sm:w-80 text-center space-y-16">
+            <div>
+              <p>${esc(d.place || 'Singasana')}, ${esc(formatTanggalIndo(d.date))}</p>
+              <p class="font-bold">${esc(d.signerTitle || 'PA / KPA / PPK')}</p>
+            </div>
+            <div>
+              <p class="font-bold underline">${esc(signerNameDisplay)}</p>
+              <p>${esc(d.signerRank || 'Pangkat / Golongan')}</p>
+              <p>NIP. ${esc(d.signerNip || '................................')}</p>
+            </div>
+          </div>
+        </div>
+      `;
     }
 
     function bindValues() {
@@ -1081,12 +1754,22 @@
     }
 
     document.addEventListener('input', e => {
-      if (e.target.matches('[data-bind]')) setPath(e.target.dataset.bind, e.target.value);
+      if (e.target.matches('[data-bind]')) {
+        setPath(e.target.dataset.bind, e.target.value);
+        if (e.target.dataset.bind.startsWith('dpp.') || e.target.dataset.bind === 'decision.method' || e.target.dataset.bind === 'package.ppk' || e.target.dataset.bind === 'package.location' || e.target.dataset.bind === 'package.opd') {
+          renderDppPreview();
+        }
+      }
       if (e.target.matches('[data-check]')) state.checks[e.target.dataset.check] = e.target.checked;
     });
 
     document.addEventListener('change', e => {
-      if (e.target.matches('[data-bind]')) setPath(e.target.dataset.bind, e.target.value);
+      if (e.target.matches('[data-bind]')) {
+        setPath(e.target.dataset.bind, e.target.value);
+        if (e.target.dataset.bind.startsWith('dpp.') || e.target.dataset.bind === 'decision.method' || e.target.dataset.bind === 'package.ppk' || e.target.dataset.bind === 'package.location' || e.target.dataset.bind === 'package.opd') {
+          renderDppPreview();
+        }
+      }
       if (e.target.matches('[data-check]')) state.checks[e.target.dataset.check] = e.target.checked;
     });
 
@@ -1099,15 +1782,19 @@
     }));
 
     function saveLocal() {
-      localStorage.setItem('analisisPasarV2', JSON.stringify(state));
-      showToast('Data berhasil tersimpan di browser ini.');
+      try {
+        localStorage.setItem('analisisPasarV2', JSON.stringify(state));
+        showToast('Data berhasil tersimpan di browser ini.');
+      } catch (err) {
+        showToast('Ukuran gambar kop terlalu besar untuk penyimpanan browser. Gunakan gambar terkompresi.', true);
+      }
     }
 
     function exportJSON() {
       const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = (state.package.code || 'analisis-pasar-v2') + '.json';
+      a.download = (state.package.code || 'dpp-analisis-pasar-v2.7') + '.json';
       a.click();
       URL.revokeObjectURL(a.href);
       showToast('File JSON berhasil diekspor.');
@@ -1127,10 +1814,10 @@
         return ws;
       };
       const pkg = state.package || {}, analysis = state.analysis || {}, decision = state.decision || {};
-      const total = state.items.reduce((a, it) => a + (Number(state.priceDecision.items[it.id]?.unitPrice) || 0) * (Number(it.volume) || 0), 0);
+      const total = getTotalHps();
 
       addSheet('Ringkasan', [
-        ['FORMULIR ANALISIS PASAR V2.3'], ['Identitas Paket', 'Nilai'],
+        ['FORMULIR DPP DAN ANALISIS PASAR V 2.7'], ['Identitas Paket', 'Nilai'],
         ['Nomor / Kode Paket', pkg.code || ''], ['Nama Paket', pkg.name || ''], ['Perangkat Daerah', pkg.opd || ''], ['PPK', pkg.ppk || ''],
         ['Sumber Dana', pkg.fund || ''], ['Tahun Anggaran', pkg.year || ''], ['Lokasi Penyerahan / Pelaksanaan', pkg.location || ''], ['Tanggal Analisis', pkg.date || ''],
         ['Uraian Kebutuhan / Latar Belakang', pkg.need || ''], [], ['ANALISIS LIMA UNSUR PASAR', ''],
@@ -1186,10 +1873,99 @@
       ];
       addSheet('Lampiran 3 - Spesifikasi', l3, [48, 42, 70, 20, 16]);
 
-      wb.Props = { Title: 'Formulir Analisis Pasar V2.3', Subject: 'Analisis Pasar Pengadaan Barang/Jasa', Author: 'Formulir Analisis Pasar' };
-      const safe = (pkg.code || 'Analisis_Pasar').toString().replace(/[\\/:*?"<>|\s]+/g, '_').slice(0, 60);
-      XLSX.writeFile(wb, `${safe}_Analisis_Pasar.xlsx`);
+      wb.Props = { Title: 'Formulir DPP dan Analisis Pasar V2.7', Subject: 'DPP dan Analisis Pasar Pengadaan Barang/Jasa', Author: 'Aplikasi Bantu V2.7' };
+      const safe = (pkg.code || 'DPP_Analisis_Pasar').toString().replace(/[\\/:*?"<>|\s]+/g, '_').slice(0, 60);
+      XLSX.writeFile(wb, `${safe}_V2.7.xlsx`);
       showToast('File Excel (.xlsx) berhasil diekspor.');
+    }
+
+    async function exportExcelWithTemplate(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      if (typeof ExcelJS === 'undefined') {
+        showToast('Library ExcelJS belum dimuat. Periksa koneksi internet Anda.', true);
+        event.target.value = '';
+        return;
+      }
+
+      try {
+        showToast('Memproses template Excel...');
+        const arrayBuffer = await file.arrayBuffer();
+        const workbook = new ExcelJS.Workbook();
+        await workbook.xlsx.load(arrayBuffer);
+
+        const pkg = state.package || {};
+        const analysis = state.analysis || {};
+        const decision = state.decision || {};
+
+        const wsUtama = workbook.getWorksheet('Form Utama') || workbook.worksheets[0];
+        if (wsUtama) {
+          wsUtama.getCell('C4').value = pkg.code || '';
+          wsUtama.getCell('C5').value = pkg.name || '';
+          wsUtama.getCell('C6').value = pkg.opd || '';
+          wsUtama.getCell('C7').value = pkg.ppk || '';
+          wsUtama.getCell('C8').value = pkg.fund || '';
+          wsUtama.getCell('C9').value = pkg.year || '';
+          wsUtama.getCell('C10').value = pkg.location || '';
+          wsUtama.getCell('C11').value = pkg.date || '';
+          wsUtama.getCell('C12').value = pkg.need || '';
+
+          wsUtama.getCell('C15').value = analysis.availability || '';
+          wsUtama.getCell('C16').value = analysis.volume || '';
+          wsUtama.getCell('C17').value = analysis.capability || '';
+          wsUtama.getCell('C18').value = analysis.category || '';
+          wsUtama.getCell('C19').value = analysis.priceComparison || '';
+          wsUtama.getCell('C20').value = analysis.conclusion || '';
+
+          wsUtama.getCell('C23').value = decision.catalogue || '';
+          wsUtama.getCell('C24').value = decision.method || '';
+          wsUtama.getCell('C25').value = decision.executor || '';
+          wsUtama.getCell('C26').value = Number(decision.packageValue) || 0;
+        }
+
+        const wsLamp1 = workbook.getWorksheet('Lampiran 1');
+        if (wsLamp1) {
+          let rowIdx = 10;
+          state.items.forEach((it, i) => {
+            const providers = state.catalog[it.id]?.providers || [];
+            providers.forEach(v => {
+              wsLamp1.getCell(`A${rowIdx}`).value = i + 1;
+              wsLamp1.getCell(`B${rowIdx}`).value = it.name || '';
+              wsLamp1.getCell(`C${rowIdx}`).value = v.name || '';
+              wsLamp1.getCell(`D${rowIdx}`).value = v.product || '';
+              wsLamp1.getCell(`E${rowIdx}`).value = v.status || '';
+              wsLamp1.getCell(`F${rowIdx}`).value = v.stock || '';
+              wsLamp1.getCell(`G${rowIdx}`).value = v.delivery || '';
+              wsLamp1.getCell(`H${rowIdx}`).value = v.location || '';
+              wsLamp1.getCell(`I${rowIdx}`).value = v.origin || '';
+              wsLamp1.getCell(`J${rowIdx}`).value = v.tkdn || '';
+              wsLamp1.getCell(`K${rowIdx}`).value = v.sni || '';
+              wsLamp1.getCell(`L${rowIdx}`).value = v.fit || '';
+              rowIdx++;
+            });
+          });
+        }
+
+        const buffer = await workbook.xlsx.writeBuffer();
+        const blob = new Blob([buffer], {
+          type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        const safe = (pkg.code || 'DPP_Analisis_Pasar').toString().replace(/[\\/:*?"<>|\s]+/g, '_').slice(0, 60);
+        a.href = url;
+        a.download = `${safe}_Dari_Template_V2.7.xlsx`;
+        a.click();
+        URL.revokeObjectURL(url);
+
+        showToast('Berhasil ekspor Excel dari template!');
+      } catch (err) {
+        console.error(err);
+        showToast('Gagal memproses template Excel. Pastikan file berformat .xlsx valid.', true);
+      } finally {
+        event.target.value = '';
+      }
     }
 
     function importJSON(e) {
@@ -1202,6 +1978,11 @@
           if (!d.package || !Array.isArray(d.items)) throw Error();
           Object.keys(state).forEach(k => delete state[k]);
           Object.assign(state, d);
+          state.dpp ??= {};
+          state.dpp.kopImageDataUrl ??= "";
+          state.dpp.number ??= "";
+          state.dpp.nature ??= "Biasa";
+          state.dpp.attachment ??= "1 (satu) gabung";
           renderAll();
           showToast('Data JSON berhasil diimpor.');
         } catch (err) {
@@ -1225,9 +2006,22 @@
         try {
           const d = JSON.parse(saved);
           Object.assign(state, d);
-          state.priceDecision ??= { reason: '', items: {} };
-          state.priceDecision.items ??= {};
-          state.specGeneral ??= { time: '', location: '' };
+          state.dpp ??= {
+            kopImageDataUrl: "",
+            place: "Singasana", date: "",
+            number: "", nature: "Biasa", attachment: "1 (satu) gabung",
+            subject: "Dokumen Persiapan Pengadaan Barang /Jasa",
+            consolidationType: "Non-Konsolidasi",
+            program: "", activity: "", subActivity: "", division: "", dpaNo: "", pagu: "", rupCode: "",
+            disbursementMethod: "", paymentTerm: "", deliveryLocation: "", deliverySchedule: "", warranty: "",
+            signerTitle: "", signerName: "", signerRank: "", signerNip: ""
+          };
+          state.dpp.kopImageDataUrl ??= "";
+          state.dpp.number ??= "";
+          state.dpp.nature ??= "Biasa";
+          state.dpp.attachment ??= "1 (satu) gabung";
+          state.dpp.consolidationType ??= "Non-Konsolidasi";
+          state.dpp.deliveryLocation ??= "";
           state.affirmation ??= {};
           state.items.forEach(it => {
             let c = state.catalog[it.id] ?? (state.catalog[it.id] = {});
