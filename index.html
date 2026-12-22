@@ -1,0 +1,1249 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Formulir Analisis Pasar V2.3 — E-Purchasing &amp; Pengadaan Barang/Jasa</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- SheetJS for Excel Export -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eff6ff',
+              100: '#dbeafe',
+              200: '#bfdbfe',
+              600: '#2563eb',
+              700: '#1d4ed8',
+              800: '#1e40af',
+              900: '#1e3a8a',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    .panel {
+      display: none;
+    }
+    .panel.active {
+      display: block;
+    }
+    .tab-btn.active {
+      background-color: #2563eb;
+      color: #ffffff;
+      box-shadow: 0 1px 2px rgba(37, 99, 235, 0.25);
+    }
+    .tab-btn:not(.active):hover {
+      background-color: #ffffff;
+      color: #1d4ed8;
+    }
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #000000 !important;
+        font-size: 9.5pt;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .panel {
+        display: block !important;
+        box-shadow: none !important;
+        border: none !important;
+        padding: 0 !important;
+        margin-bottom: 18px !important;
+        page-break-before: always;
+      }
+      .panel:first-of-type {
+        page-break-before: auto;
+      }
+      .avoid-break {
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+      input, select, textarea {
+        border: none !important;
+        background: transparent !important;
+        padding: 0 !important;
+        appearance: none !important;
+        -webkit-appearance: none !important;
+        resize: none !important;
+      }
+      table {
+        font-size: 8pt !important;
+      }
+      th, td {
+        border: 1px solid #94a3b8 !important;
+        padding: 4px 6px !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans antialiased">
+
+  <!-- Toast Notification (Replacement for alert) -->
+  <div id="toast" class="no-print fixed bottom-5 right-5 z-[100] hidden items-center gap-2.5 bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-xl text-xs font-semibold border border-slate-700 transition-all">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+    <span id="toast-msg">Notifikasi</span>
+  </div>
+
+  <!-- Confirmation Modal (Replacement for confirm) -->
+  <div id="confirm-modal" class="no-print fixed inset-0 z-[110] hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-md w-full p-6 space-y-4">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+          <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h3 class="font-display font-bold text-slate-900 text-base">Konfirmasi Tindakan</h3>
+          <p id="confirm-msg" class="text-xs text-slate-600 mt-1 leading-relaxed">Apakah Anda yakin ingin melanjutkan?</p>
+        </div>
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button id="confirm-cancel" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition cursor-pointer">Batal</button>
+        <button id="confirm-ok" class="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 shadow-xs transition cursor-pointer">Ya, Lanjutkan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sticky Header & Action Toolbar -->
+  <header class="no-print sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-xs">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand Title -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-brand-600 text-white flex items-center justify-center font-display font-extrabold text-sm shadow-xs">
+          DPP
+        </div>
+        <div>
+          <p class="text-[10px] font-bold uppercase tracking-widest text-brand-700">Aplikasi Kerja Mandiri • V2.3</p>
+          <h1 class="font-display text-sm sm:text-base font-extrabold text-slate-900 leading-tight">
+            Formulir Analisis Pasar Barang &amp; Jasa Lainnya
+          </h1>
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+        <button onclick="saveLocal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 shadow-xs transition cursor-pointer">
+          <i data-lucide="save" class="w-3.5 h-3.5"></i>
+          <span>Simpan</span>
+        </button>
+        <button onclick="exportExcel()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition cursor-pointer">
+          <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5 text-emerald-600"></i>
+          <span>Excel</span>
+        </button>
+        <button onclick="exportJSON()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition cursor-pointer">
+          <i data-lucide="download" class="w-3.5 h-3.5 text-brand-600"></i>
+          <span>Ekspor JSON</span>
+        </button>
+        <button onclick="document.getElementById('importFile').click()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition cursor-pointer">
+          <i data-lucide="upload" class="w-3.5 h-3.5 text-amber-600"></i>
+          <span>Impor JSON</span>
+        </button>
+        <input id="importFile" type="file" accept=".json,application/json" hidden onchange="importJSON(event)" />
+        <button onclick="window.print()" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold text-white bg-brand-600 hover:bg-brand-700 shadow-xs transition cursor-pointer">
+          <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+          <span>Cetak / PDF</span>
+        </button>
+        <button onclick="clearAll()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition cursor-pointer" title="Kosongkan Seluruh Form">
+          <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Kosongkan</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="max-w-6xl mx-auto px-4 pb-2.5 overflow-x-auto">
+      <nav class="tabs inline-flex items-center gap-1 bg-slate-100 p-1 rounded-2xl text-xs font-semibold min-w-max">
+        <button class="tab-btn active px-3.5 py-2 rounded-xl text-slate-700 transition cursor-pointer" data-tab="utama">Form Utama</button>
+        <button class="tab-btn px-3.5 py-2 rounded-xl text-slate-700 transition cursor-pointer" data-tab="items">Master Item</button>
+        <button class="tab-btn px-3.5 py-2 rounded-xl text-slate-700 transition cursor-pointer" data-tab="lamp1">Lampiran 1 · Katalog</button>
+        <button class="tab-btn px-3.5 py-2 rounded-xl text-slate-700 transition cursor-pointer" data-tab="lamp2">Lampiran 2 · Harga</button>
+        <button class="tab-btn px-3.5 py-2 rounded-xl text-slate-700 transition cursor-pointer" data-tab="lamp3">Lampiran 3 · Spesifikasi</button>
+        <button class="tab-btn px-3.5 py-2 rounded-xl text-slate-700 transition cursor-pointer" data-tab="ringkasan">Ringkasan &amp; Validasi</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 py-6 space-y-6">
+
+    <!-- Petunjuk Pengisian Banner (No Print) -->
+    <div id="hint-banner" class="no-print bg-brand-50 border border-brand-200 rounded-2xl px-4 py-3 flex items-center justify-between gap-3 text-xs text-brand-900">
+      <div class="flex items-center gap-2.5">
+        <i data-lucide="info" class="w-4 h-4 text-brand-600 shrink-0"></i>
+        <span>
+          <strong>Petunjuk:</strong> Isi identitas paket dan <strong>Master Item</strong> terlebih dahulu. Daftar item otomatis mengalir ke <strong>Lampiran 1, 2, dan 3</strong>. Gunakan tombol <strong>Simpan</strong> secara berkala atau <strong>Ekspor JSON</strong> sebagai cadangan.
+        </span>
+      </div>
+      <button onclick="document.getElementById('hint-banner').style.display='none'" class="text-brand-700 hover:text-brand-950 font-bold px-2 py-1 cursor-pointer shrink-0">
+        Tutup
+      </button>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- PANEL 1: FORM UTAMA                                                 -->
+    <!-- =================================================================== -->
+    <section class="panel active bg-white rounded-3xl border border-slate-200 shadow-lg p-6 sm:p-8 space-y-7" id="utama">
+      <div class="border-b-2 border-slate-900 pb-4 text-center space-y-1">
+        <p class="text-[11px] font-bold uppercase tracking-widest text-brand-700">Dokumen Persiapan Pengadaan (DPP) • Pejabat Pembuat Komitmen</p>
+        <h2 class="font-display text-xl sm:text-2xl font-extrabold text-slate-900 uppercase tracking-tight">
+          Form Utama — Identitas &amp; Analisis Pasar
+        </h2>
+        <p class="text-xs text-slate-500 italic">Acuan: Peraturan LKPP Nomor 2 Tahun 2026 &amp; Peraturan LKPP Nomor 3 Tahun 2026</p>
+      </div>
+
+      <!-- I. Identitas Paket -->
+      <div class="space-y-4">
+        <h3 class="font-display text-sm sm:text-base font-extrabold text-slate-900 bg-slate-100 px-3.5 py-2 rounded-xl border-l-4 border-brand-600">
+          I. Identitas Paket Pengadaan
+        </h3>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs sm:text-[13px]">
+          <div class="space-y-1.5">
+            <label class="font-semibold text-slate-700">Nomor / Kode Paket</label>
+            <input data-bind="package.code" placeholder="Contoh: PBJ-2026-001" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-brand-600/30 focus:border-brand-600 transition" />
+          </div>
+          <div class="space-y-1.5">
+            <label class="font-semibold text-slate-700">Nama Paket Pengadaan</label>
+            <input data-bind="package.name" placeholder="Nama paket pengadaan" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-brand-600/30 focus:border-brand-600 transition" />
+          </div>
+          <div class="space-y-1.5">
+            <label class="font-semibold text-slate-700">Perangkat Daerah / Satker</label>
+            <input data-bind="package.opd" placeholder="Nama OPD / Satuan Kerja" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-brand-600/30 focus:border-brand-600 transition" />
+          </div>
+          <div class="space-y-1.5">
+            <label class="font-semibold text-slate-700">Pejabat Pembuat Komitmen (PPK)</label>
+            <input data-bind="package.ppk" placeholder="Nama Lengkap &amp; NIP PPK" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-brand-600/30 focus:border-brand-600 transition" />
+          </div>
+          <div class="space-y-1.5">
+            <label class="font-semibold text-slate-700">Sumber Dana</label>
+            <select data-bind="package.fund" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 bg-white focus:outline-none focus:ring-2 focus:ring-brand-600/30 focus:border-brand-600 transition">
+              <option value="">Pilih Sumber Dana</option>
+              <option>APBD</option>
+              <option>APBN</option>
+              <option>Lainnya</option>
+            </select>
+          </div>
+          <div class="space-y-1.5">
+            <label class="font-semibold text-slate-700">Tahun Anggaran</label>
+            <input type="number" data-bind="package.year" value="2026" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-brand-600/30 focus:border-brand-600 transition" />
+          </div>
+          <div class="space-y-1.5">
+            <label class="font-semibold text-slate-700">Lokasi Penyerahan / Pelaksanaan</label>
+            <input data-bind="package.location" placeholder="Alamat lengkap lokasi serah terima" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-brand-600/30 focus:border-brand-600 transition" />
+          </div>
+          <div class="space-y-1.5">
+            <label class="font-semibold text-slate-700">Tanggal Analisis</label>
+            <input type="date" data-bind="package.date" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-brand-600/30 focus:border-brand-600 transition" />
+          </div>
+          <div class="space-y-1.5 md:col-span-2">
+            <label class="font-semibold text-slate-700">Uraian Kebutuhan / Latar Belakang</label>
+            <textarea data-bind="package.need" rows="3" placeholder="Jelaskan secara ringkas kebutuhan dan latar belakang pengadaan..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-brand-600/30 focus:border-brand-600 transition"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- II. Analisis Lima Unsur Pasar -->
+      <div class="space-y-4">
+        <h3 class="font-display text-sm sm:text-base font-extrabold text-slate-900 bg-slate-100 px-3.5 py-2 rounded-xl border-l-4 border-brand-600">
+          II. Analisis Lima Unsur Pasar (Pasal 12 ayat 6 Perlem LKPP No. 2/2026)
+        </h3>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs sm:text-[13px]">
+          <div class="space-y-1.5">
+            <label class="font-semibold text-slate-700">1. Ketersediaan barang/jasa dan penyedia katalog</label>
+            <textarea data-bind="analysis.availability" rows="3" placeholder="Produk/penyedia yang ditemukan, status tayang, ketersediaan..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-brand-600/30 focus:border-brand-600 transition"></textarea>
+          </div>
+          <div class="space-y-1.5">
+            <label class="font-semibold text-slate-700">2. Volume dan spesifikasi</label>
+            <textarea data-bind="analysis.volume" rows="3" placeholder="Kesesuaian volume dan spesifikasi kebutuhan dengan pasar..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-brand-600/30 focus:border-brand-600 transition"></textarea>
+          </div>
+          <div class="space-y-1.5">
+            <label class="font-semibold text-slate-700">3. Kemampuan penyedia: waktu, lokasi, layanan</label>
+            <textarea data-bind="analysis.capability" rows="3" placeholder="Waktu pemenuhan, lokasi, distribusi, instalasi, garansi..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-brand-600/30 focus:border-brand-600 transition"></textarea>
+          </div>
+          <div class="space-y-1.5">
+            <label class="font-semibold text-slate-700">4. Kesesuaian dengan kategori</label>
+            <textarea data-bind="analysis.category" rows="3" placeholder="Kategori produk/jasa dan ketentuan yang relevan..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-brand-600/30 focus:border-brand-600 transition"></textarea>
+          </div>
+          <div class="space-y-1.5 md:col-span-2">
+            <label class="font-semibold text-slate-700">5. Perbandingan harga katalog dan produk sejenis di luar katalog</label>
+            <textarea data-bind="analysis.priceComparison" rows="3" placeholder="Ringkasan perbandingan dan keterbandingan harga..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-brand-600/30 focus:border-brand-600 transition"></textarea>
+          </div>
+          <div class="space-y-1.5 md:col-span-2">
+            <label class="font-semibold text-slate-700">Kesimpulan Analisis Pasar</label>
+            <textarea data-bind="analysis.conclusion" rows="3" placeholder="Kesimpulan menyeluruh atas 5 unsur analisis pasar..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-brand-600/30 focus:border-brand-600 transition"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- III. Pertimbangan Metode dan Pelaksanaan -->
+      <div class="space-y-4">
+        <h3 class="font-display text-sm sm:text-base font-extrabold text-slate-900 bg-slate-100 px-3.5 py-2 rounded-xl border-l-4 border-brand-600">
+          III. Pertimbangan Metode &amp; Pelaksana Pemilihan
+        </h3>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs sm:text-[13px]">
+          <div class="space-y-1.5">
+            <label class="font-semibold text-slate-700">Ketersediaan di Katalog Elektronik</label>
+            <select data-bind="decision.catalogue" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 bg-white focus:outline-none focus:ring-2 focus:ring-brand-600/30 focus:border-brand-600 transition">
+              <option value="">Pilih</option>
+              <option>Tersedia</option>
+              <option>Tidak tersedia</option>
+              <option>Tersedia sebagian</option>
+              <option>Belum dapat dipastikan</option>
+            </select>
+          </div>
+          <div class="space-y-1.5">
+            <label class="font-semibold text-slate-700">Metode / Strategi yang dipertimbangkan</label>
+            <select data-bind="decision.method" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 bg-white focus:outline-none focus:ring-2 focus:ring-brand-600/30 focus:border-brand-600 transition">
+              <option value="">Pilih</option>
+              <option>E-Purchasing — Pembelian Langsung</option>
+              <option>E-Purchasing — Negosiasi Harga</option>
+              <option>E-Purchasing — Mini-Kompetisi</option>
+              <option>Pengadaan Langsung</option>
+              <option>Metode lainnya (perlu dasar/justifikasi)</option>
+              <option>Belum ditetapkan</option>
+            </select>
+          </div>
+          <div class="space-y-1.5">
+            <label class="font-semibold text-slate-700">Pelaksana yang dipertimbangkan</label>
+            <select data-bind="decision.executor" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 bg-white focus:outline-none focus:ring-2 focus:ring-brand-600/30 focus:border-brand-600 transition">
+              <option value="">Pilih</option>
+              <option>PP</option>
+              <option>PPK</option>
+              <option>Pokja Pemilihan</option>
+              <option>Belum ditetapkan</option>
+            </select>
+          </div>
+          <div class="space-y-1.5">
+            <label class="font-semibold text-slate-700">Nilai Perkiraan Paket (Rp)</label>
+            <input type="number" min="0" data-bind="decision.packageValue" placeholder="0" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-brand-600/30 focus:border-brand-600 transition" />
+          </div>
+          <div class="space-y-1.5 md:col-span-2">
+            <label class="font-semibold text-slate-700">Alasan / Justifikasi Pemilihan Strategi</label>
+            <textarea data-bind="decision.justification" rows="3" placeholder="Jelaskan alasan pemilihan metode dan pelaksana..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-brand-600/30 focus:border-brand-600 transition"></textarea>
+          </div>
+          <div class="space-y-1.5 md:col-span-2">
+            <label class="font-semibold text-slate-700">Catatan / Tindak Lanjut</label>
+            <textarea data-bind="decision.notes" rows="2" placeholder="Catatan tambahan atau tindak lanjut..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-brand-600/30 focus:border-brand-600 transition"></textarea>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- PANEL 2: MASTER ITEM                                                -->
+    <!-- =================================================================== -->
+    <section class="panel bg-white rounded-3xl border border-slate-200 shadow-lg p-6 sm:p-8 space-y-6" id="items">
+      <div class="border-b-2 border-slate-900 pb-4 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <span class="px-2.5 py-1 rounded-md bg-slate-800 text-white text-[11px] font-extrabold uppercase tracking-wider">Master Data</span>
+          <h2 class="font-display text-xl font-extrabold text-slate-900 mt-1.5">Master Item Paket</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Daftar ini menjadi sumber item untuk seluruh lampiran. Ubah volume atau nama item di sini agar konsisten di semua bagian.</p>
+        </div>
+        <button onclick="addItem()" class="no-print inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-white bg-brand-600 hover:bg-brand-700 shadow-xs transition cursor-pointer">
+          <i data-lucide="plus-circle" class="w-4 h-4"></i>
+          <span>Tambah Item</span>
+        </button>
+      </div>
+
+      <div id="itemsList" class="space-y-4"></div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- PANEL 3: LAMPIRAN 1 - KATALOG                                       -->
+    <!-- =================================================================== -->
+    <section class="panel bg-white rounded-3xl border border-slate-200 shadow-lg p-6 sm:p-8 space-y-6" id="lamp1">
+      <div class="border-b-2 border-slate-900 pb-4">
+        <span class="px-2.5 py-1 rounded-md bg-brand-600 text-white text-[11px] font-extrabold uppercase tracking-wider">Lampiran 1</span>
+        <h2 class="font-display text-xl font-extrabold text-slate-900 mt-1.5">Penelusuran Katalog &amp; Ketersediaan Pasar</h2>
+        <p class="text-xs text-slate-500 mt-0.5">Tambahkan satu atau lebih penyedia untuk setiap item. Daftar penyedia ini otomatis menjadi sumber baris harga pada <strong>Lampiran 2</strong>.</p>
+      </div>
+
+      <div id="catalogList" class="space-y-5"></div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- PANEL 4: LAMPIRAN 2 - HARGA & STATISTIK                             -->
+    <!-- =================================================================== -->
+    <section class="panel bg-white rounded-3xl border border-slate-200 shadow-lg p-6 sm:p-8 space-y-6" id="lamp2">
+      <div class="border-b-2 border-slate-900 pb-4">
+        <span class="px-2.5 py-1 rounded-md bg-emerald-600 text-white text-[11px] font-extrabold uppercase tracking-wider">Lampiran 2</span>
+        <h2 class="font-display text-xl font-extrabold text-slate-900 mt-1.5">Pengumpulan &amp; Analisis Harga Pasar</h2>
+        <p class="text-xs text-slate-500 mt-0.5">Normalisasi harga mempertimbangkan kesetaraan spesifikasi, volume, waktu, lokasi, pajak, pengiriman, instalasi, garansi, dan komponen relevan lainnya.</p>
+      </div>
+
+      <div class="bg-emerald-50 border border-emerald-200 rounded-2xl px-4 py-3 text-xs text-emerald-900 flex items-start gap-2.5">
+        <i data-lucide="calculator" class="w-4 h-4 text-emerald-600 shrink-0 mt-0.5"></i>
+        <span>Statistik harga (Minimum, Maksimum, Rata-rata, dan Median) dihitung secara otomatis hanya dari sumber yang berstatus <strong>“Dapat dibandingkan”</strong> dan memiliki harga awal &gt; 0.</span>
+      </div>
+
+      <div id="priceList" class="space-y-5"></div>
+
+      <div class="space-y-2 pt-2">
+        <h3 class="font-display text-sm sm:text-base font-extrabold text-slate-900 bg-slate-100 px-3.5 py-2 rounded-xl border-l-4 border-emerald-600">
+          Dasar Pemilihan Harga &amp; Penjelasan Kewajaran Seluruh Item
+        </h3>
+        <textarea data-bind="priceDecision.reason" rows="3" placeholder="Jelaskan dasar pemilihan harga, keterbandingan sumber, kewajaran harga, dan pertimbangan keseluruhan item paket." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-xs sm:text-[13px] focus:outline-none focus:ring-2 focus:ring-emerald-600/30 focus:border-emerald-600 transition"></textarea>
+      </div>
+
+      <div class="space-y-3 pt-2">
+        <div>
+          <h3 class="font-display text-sm sm:text-base font-extrabold text-slate-900 bg-slate-100 px-3.5 py-2 rounded-xl border-l-4 border-emerald-600">
+            Penetapan Harga Wajar / HPS atau Referensi Harga per Item
+          </h3>
+          <p class="text-xs text-slate-500 mt-1 pl-1">Tetapkan harga satuan untuk setiap item. Nilai total paket dihitung otomatis dari harga satuan × volume.</p>
+        </div>
+        <div id="priceDecisionList" class="space-y-4"></div>
+
+        <div class="bg-emerald-50 border-2 border-emerald-200 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs sm:text-sm font-bold text-emerald-900 uppercase tracking-wider">Total Nilai HPS / Referensi Harga Seluruh Item</span>
+          <strong id="packageHpsTotal" class="font-display text-xl sm:text-2xl font-extrabold text-emerald-950">Rp0</strong>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- PANEL 5: LAMPIRAN 3 - SPESIFIKASI & AFIRMASI                        -->
+    <!-- =================================================================== -->
+    <section class="panel bg-white rounded-3xl border border-slate-200 shadow-lg p-6 sm:p-8 space-y-6" id="lamp3">
+      <div class="border-b-2 border-slate-900 pb-4">
+        <span class="px-2.5 py-1 rounded-md bg-amber-600 text-white text-[11px] font-extrabold uppercase tracking-wider">Lampiran 3</span>
+        <h2 class="font-display text-xl font-extrabold text-slate-900 mt-1.5">Lembar Reviu &amp; Penetapan Spesifikasi Teknis / KAK</h2>
+        <p class="text-xs text-slate-500 mt-0.5">Rincian mutu/kualitas dan kuantitas per item, ketentuan umum waktu serta lokasi/layanan, dan ceklis kebijakan afirmasi.</p>
+      </div>
+
+      <div class="space-y-2.5">
+        <h3 class="font-display text-sm sm:text-base font-extrabold text-slate-900 bg-slate-100 px-3.5 py-2 rounded-xl border-l-4 border-amber-600">
+          A.1 Rincian Spesifikasi Mutu/Kualitas &amp; Kuantitas per Item
+        </h3>
+        <div class="overflow-x-auto rounded-2xl border border-slate-300">
+          <table class="w-full text-xs border-collapse">
+            <thead>
+              <tr class="bg-slate-100 text-slate-800 font-bold border-b border-slate-300">
+                <th class="px-3 py-2.5 text-center w-12 border-r border-slate-300">No.</th>
+                <th class="px-3 py-2.5 text-left w-1/4 border-r border-slate-300">Uraian Item Barang/Jasa</th>
+                <th class="px-3 py-2.5 text-left border-r border-slate-300">Spesifikasi Mutu/Kualitas (merek/tipe bila diperbolehkan, ukuran, kapasitas, material, standar)</th>
+                <th class="px-3 py-2.5 text-center w-32">Jumlah &amp; Satuan</th>
+              </tr>
+            </thead>
+            <tbody id="specTableBody" class="divide-y divide-slate-200"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="space-y-3">
+        <h3 class="font-display text-sm sm:text-base font-extrabold text-slate-900 bg-slate-100 px-3.5 py-2 rounded-xl border-l-4 border-amber-600">
+          A.2 Ketentuan Umum Waktu serta Lokasi &amp; Layanan (Seluruh Item Paket)
+        </h3>
+        <div class="grid grid-cols-1 gap-4 text-xs sm:text-[13px]">
+          <div class="space-y-1.5">
+            <label class="font-semibold text-slate-700">Spesifikasi Waktu</label>
+            <textarea data-bind="specGeneral.time" rows="2" placeholder="Jangka waktu pengiriman/pelaksanaan pekerjaan..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-amber-600/30 focus:border-amber-600 transition"></textarea>
+          </div>
+          <div class="space-y-1.5">
+            <label class="font-semibold text-slate-700">Spesifikasi Lokasi &amp; Layanan</label>
+            <textarea data-bind="specGeneral.location" rows="2" placeholder="Alamat penyerahan, pengiriman, instalasi, pelatihan, garansi..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-amber-600/30 focus:border-amber-600 transition"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="space-y-2.5">
+        <h3 class="font-display text-sm sm:text-base font-extrabold text-slate-900 bg-slate-100 px-3.5 py-2 rounded-xl border-l-4 border-amber-600">
+          B. Ceklis Pemenuhan Kebijakan Afirmasi &amp; Regulasi Teknis
+        </h3>
+        <div class="overflow-x-auto rounded-2xl border border-slate-300">
+          <table class="w-full text-xs border-collapse">
+            <thead>
+              <tr class="bg-slate-100 text-slate-800 font-bold border-b border-slate-300">
+                <th class="px-3 py-2.5 text-center w-12 border-r border-slate-300">No.</th>
+                <th class="px-3 py-2.5 text-left w-1/4 border-r border-slate-300">Aspek Reviu Kebijakan</th>
+                <th class="px-3 py-2.5 text-left w-48 border-r border-slate-300">Status Pemenuhan</th>
+                <th class="px-3 py-2.5 text-left">Keterangan / Justifikasi PPK</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200">
+              <tr>
+                <td class="px-3 py-2.5 text-center font-bold border-r border-slate-300">1</td>
+                <td class="px-3 py-2.5 font-semibold border-r border-slate-300">Produk Dalam Negeri (PDN) &amp; TKDN</td>
+                <td class="px-3 py-2.5 border-r border-slate-300">
+                  <select data-bind="affirmation.pdn" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 bg-white">
+                    <option value="">Pilih</option>
+                    <option>Ya (Wajib PDN)</option>
+                    <option>Dikecualikan</option>
+                    <option>Perlu verifikasi</option>
+                  </select>
+                </td>
+                <td class="px-3 py-2.5"><textarea data-bind="affirmation.pdnNote" rows="2" placeholder="Keterangan/justifikasi..." class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5"></textarea></td>
+              </tr>
+              <tr>
+                <td class="px-3 py-2.5 text-center font-bold border-r border-slate-300">2</td>
+                <td class="px-3 py-2.5 font-semibold border-r border-slate-300">Standar Nasional Indonesia (SNI)</td>
+                <td class="px-3 py-2.5 border-r border-slate-300">
+                  <select data-bind="affirmation.sni" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 bg-white">
+                    <option value="">Pilih</option>
+                    <option>Ya</option>
+                    <option>Tidak ada / tidak berlaku</option>
+                    <option>Perlu verifikasi</option>
+                  </select>
+                </td>
+                <td class="px-3 py-2.5"><textarea data-bind="affirmation.sniNote" rows="2" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5"></textarea></td>
+              </tr>
+              <tr>
+                <td class="px-3 py-2.5 text-center font-bold border-r border-slate-300">3</td>
+                <td class="px-3 py-2.5 font-semibold border-r border-slate-300">Produk Usaha Mikro, Kecil &amp; Koperasi (UMKK)</td>
+                <td class="px-3 py-2.5 border-r border-slate-300">
+                  <select data-bind="affirmation.umkk" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 bg-white">
+                    <option value="">Pilih</option>
+                    <option>Ya (UMKK)</option>
+                    <option>Non-UMKK</option>
+                    <option>Perlu verifikasi</option>
+                  </select>
+                </td>
+                <td class="px-3 py-2.5"><textarea data-bind="affirmation.umkkNote" rows="2" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5"></textarea></td>
+              </tr>
+              <tr>
+                <td class="px-3 py-2.5 text-center font-bold border-r border-slate-300">4</td>
+                <td class="px-3 py-2.5 font-semibold border-r border-slate-300">Produk Ramah Lingkungan Hidup</td>
+                <td class="px-3 py-2.5 border-r border-slate-300">
+                  <select data-bind="affirmation.green" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 bg-white">
+                    <option value="">Pilih</option>
+                    <option>Ya</option>
+                    <option>Tidak ada / tidak berlaku</option>
+                    <option>Perlu verifikasi</option>
+                  </select>
+                </td>
+                <td class="px-3 py-2.5"><textarea data-bind="affirmation.greenNote" rows="2" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5"></textarea></td>
+              </tr>
+              <tr>
+                <td class="px-3 py-2.5 text-center font-bold border-r border-slate-300">5</td>
+                <td class="px-3 py-2.5 font-semibold border-r border-slate-300">Kelengkapan Dokumen Barang Impor (jika ada)</td>
+                <td class="px-3 py-2.5 border-r border-slate-300">
+                  <select data-bind="affirmation.import" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 bg-white">
+                    <option value="">Pilih</option>
+                    <option>Wajib</option>
+                    <option>Tidak berlaku</option>
+                    <option>Perlu verifikasi</option>
+                  </select>
+                </td>
+                <td class="px-3 py-2.5"><textarea data-bind="affirmation.importNote" rows="2" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5"></textarea></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="space-y-2">
+        <h3 class="font-display text-sm sm:text-base font-extrabold text-slate-900 bg-slate-100 px-3.5 py-2 rounded-xl border-l-4 border-amber-600">
+          Kesimpulan Reviu &amp; Penetapan Spesifikasi
+        </h3>
+        <textarea data-bind="specConclusion" rows="3" placeholder="Tuliskan kesimpulan reviu spesifikasi teknis/KAK..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-xs sm:text-[13px] focus:outline-none focus:ring-2 focus:ring-amber-600/30 focus:border-amber-600 transition"></textarea>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- PANEL 6: RINGKASAN & VALIDASI                                       -->
+    <!-- =================================================================== -->
+    <section class="panel bg-white rounded-3xl border border-slate-200 shadow-lg p-6 sm:p-8 space-y-6" id="ringkasan">
+      <div class="border-b-2 border-slate-900 pb-4">
+        <span class="px-2.5 py-1 rounded-md bg-slate-900 text-white text-[11px] font-extrabold uppercase tracking-wider">Finalisasi</span>
+        <h2 class="font-display text-xl font-extrabold text-slate-900 mt-1.5">Ringkasan &amp; Validasi Akhir</h2>
+      </div>
+
+      <div id="summary" class="space-y-5"></div>
+
+      <div class="space-y-3 pt-2">
+        <h3 class="font-display text-sm sm:text-base font-extrabold text-slate-900 bg-slate-100 px-3.5 py-2 rounded-xl border-l-4 border-brand-600">
+          Daftar Periksa Sebelum Finalisasi
+        </h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs">
+          <label class="flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer hover:bg-brand-50/40 transition">
+            <input type="checkbox" data-check="v1" class="accent-brand-600 w-4 h-4" /> <span>Identitas paket telah diisi</span>
+          </label>
+          <label class="flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer hover:bg-brand-50/40 transition">
+            <input type="checkbox" data-check="v2" class="accent-brand-600 w-4 h-4" /> <span>Seluruh item kebutuhan telah dicatat</span>
+          </label>
+          <label class="flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer hover:bg-brand-50/40 transition">
+            <input type="checkbox" data-check="v3" class="accent-brand-600 w-4 h-4" /> <span>Bukti penelusuran katalog/harga tersedia</span>
+          </label>
+          <label class="flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer hover:bg-brand-50/40 transition">
+            <input type="checkbox" data-check="v4" class="accent-brand-600 w-4 h-4" /> <span>Harga telah dinormalisasi &amp; dibandingkan</span>
+          </label>
+          <label class="flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer hover:bg-brand-50/40 transition">
+            <input type="checkbox" data-check="v5" class="accent-brand-600 w-4 h-4" /> <span>Spesifikasi/KAK telah direviu</span>
+          </label>
+          <label class="flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer hover:bg-brand-50/40 transition">
+            <input type="checkbox" data-check="v6" class="accent-brand-600 w-4 h-4" /> <span>Metode dan pelaksana telah dipertimbangkan</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-xs text-amber-900 flex items-start gap-2.5">
+        <i data-lucide="shield-alert" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5"></i>
+        <span>Validasi ini merupakan alat bantu administratif. Sistem tidak menetapkan sendiri kewajaran harga, metode pengadaan, pemenuhan kewajiban <em>e-purchasing</em>, atau keputusan PPK.</span>
+      </div>
+    </section>
+
+    <footer class="no-print text-center text-xs text-slate-500 py-4">
+      Formulir Analisis Pasar V2.3 · Aplikasi HTML Mandiri · Pastikan dasar hukum dan ketentuan kategori diverifikasi sebelum digunakan sebagai dokumen resmi.
+    </footer>
+  </main>
+
+  <script>
+    const state = {
+      package: { code: "", name: "", opd: "", ppk: "", fund: "", year: 2026, location: "", date: "", need: "" },
+      analysis: { availability: "", volume: "", capability: "", category: "", priceComparison: "", conclusion: "" },
+      decision: { catalogue: "", method: "", executor: "", packageValue: "", justification: "", notes: "" },
+      items: [],
+      catalog: {},
+      prices: {},
+      specs: {},
+      priceDecision: { reason: "", items: {} },
+      specGeneral: { time: "", location: "" },
+      affirmation: {},
+      specConclusion: "",
+      checks: {}
+    };
+
+    const uid = () => Math.random().toString(36).slice(2, 10);
+    const rupiah = n => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(Number(n) || 0);
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+    function showToast(msg, isError = false) {
+      const el = document.getElementById('toast');
+      const txt = document.getElementById('toast-msg');
+      const icon = el.querySelector('i');
+      txt.textContent = msg;
+      el.classList.remove('hidden');
+      el.classList.add('flex');
+      if (icon) {
+        icon.setAttribute('data-lucide', isError ? 'alert-circle' : 'check-circle-2');
+        icon.className = isError ? 'w-4 h-4 text-rose-400 shrink-0' : 'w-4 h-4 text-emerald-400 shrink-0';
+        lucide.createIcons();
+      }
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        el.classList.add('hidden');
+        el.classList.remove('flex');
+      }, 3200);
+    }
+
+    function showConfirm(msg, onConfirm) {
+      const modal = document.getElementById('confirm-modal');
+      document.getElementById('confirm-msg').textContent = msg;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      const okBtn = document.getElementById('confirm-ok');
+      const cancelBtn = document.getElementById('confirm-cancel');
+      const cleanup = () => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        okBtn.onclick = null;
+        cancelBtn.onclick = null;
+      };
+      okBtn.onclick = () => { cleanup(); onConfirm(); };
+      cancelBtn.onclick = cleanup;
+    }
+
+    function ensureItemData(id) {
+      state.catalog[id] ??= {};
+      state.prices[id] ??= [];
+      state.specs[id] ??= {};
+    }
+
+    function addItem() {
+      const id = uid();
+      state.items.push({ id, name: "", volume: 1, unit: "unit", description: "" });
+      ensureItemData(id);
+      renderAll();
+    }
+
+    function removeItem(id) {
+      showConfirm('Hapus item ini beserta seluruh data penyedia, harga, dan spesifikasi pada lampirannya?', () => {
+        state.items = state.items.filter(x => x.id !== id);
+        delete state.catalog[id];
+        delete state.prices[id];
+        delete state.specs[id];
+        renderAll();
+        showToast('Item berhasil dihapus.');
+      });
+    }
+
+    function renderItems() {
+      const el = document.getElementById('itemsList');
+      if (!state.items.length) {
+        el.innerHTML = '<div class="text-center py-8 text-xs text-slate-500 border-2 border-dashed border-slate-200 rounded-2xl">Belum ada item. Klik tombol <strong>+ Tambah Item</strong> di atas.</div>';
+        return;
+      }
+      el.innerHTML = state.items.map((x, i) => `
+        <div class="avoid-break rounded-2xl border border-slate-200 bg-slate-50/70 p-4 sm:p-5 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <span class="px-2.5 py-0.5 rounded-lg bg-brand-600 text-white text-xs font-extrabold">ITEM ${i + 1}</span>
+            <button class="no-print inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition cursor-pointer" onclick="removeItem('${x.id}')">
+              Hapus
+            </button>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs sm:text-[13px]">
+            <div class="space-y-1">
+              <label class="font-semibold text-slate-700">Nama item / uraian kebutuhan</label>
+              <input value="${esc(x.name)}" onchange="updateItem('${x.id}','name',this.value)" placeholder="Contoh: Laptop Pengolah Data" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-brand-600/30" />
+            </div>
+            <div class="space-y-1">
+              <label class="font-semibold text-slate-700">Spesifikasi ringkas / fungsi</label>
+              <input value="${esc(x.description)}" onchange="updateItem('${x.id}','description',this.value)" placeholder="Contoh: RAM 16GB, SSD 512GB, Layar 14 inci" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-brand-600/30" />
+            </div>
+            <div class="space-y-1">
+              <label class="font-semibold text-slate-700">Volume</label>
+              <input type="number" min="0" value="${x.volume}" onchange="updateItem('${x.id}','volume',this.value)" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-brand-600/30" />
+            </div>
+            <div class="space-y-1">
+              <label class="font-semibold text-slate-700">Satuan</label>
+              <input value="${esc(x.unit)}" onchange="updateItem('${x.id}','unit',this.value)" placeholder="unit / paket / buah" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-brand-600/30" />
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function updateItem(id, k, v) {
+      const x = state.items.find(a => a.id === id);
+      if (x) {
+        x[k] = k === 'volume' ? Number(v) : v;
+        renderAll();
+      }
+    }
+
+    function opts(arr, val) {
+      return '<option value="">Pilih</option>' + arr.map(a => `<option ${a === val ? 'selected' : ''}>${a}</option>`).join('');
+    }
+
+    function renderCatalog() {
+      const el = document.getElementById('catalogList');
+      if (!state.items.length) {
+        el.innerHTML = '<div class="text-center py-8 text-xs text-slate-500 border-2 border-dashed border-slate-200 rounded-2xl">Tambahkan item pada tab <strong>Master Item</strong> terlebih dahulu.</div>';
+        return;
+      }
+      el.innerHTML = state.items.map((it, i) => {
+        ensureItemData(it.id);
+        let c = state.catalog[it.id];
+        c.providers ??= [];
+        return `
+          <div class="avoid-break rounded-2xl border-2 border-slate-300 overflow-hidden">
+            <div class="bg-slate-800 text-white px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-[13px]">
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded-md bg-brand-600 text-white font-extrabold text-[11px]">ITEM ${i + 1}</span>
+                <span class="font-bold">${esc(it.name || 'Belum diberi nama')}</span>
+              </div>
+              <span class="text-slate-300 text-xs">Vol: <strong class="text-white">${it.volume} ${esc(it.unit)}</strong></span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs border-collapse min-w-[1050px]">
+                <thead>
+                  <tr class="bg-slate-100 text-slate-800 font-bold border-b border-slate-300">
+                    <th class="px-2.5 py-2 border-r border-slate-300 text-left">Nama Penyedia</th>
+                    <th class="px-2.5 py-2 border-r border-slate-300 text-left">Produk / tautan katalog</th>
+                    <th class="px-2.5 py-2 border-r border-slate-300 text-left w-36">Status katalog</th>
+                    <th class="px-2.5 py-2 border-r border-slate-300 text-left w-24">Stok / vol</th>
+                    <th class="px-2.5 py-2 border-r border-slate-300 text-left w-24">Est. waktu</th>
+                    <th class="px-2.5 py-2 border-r border-slate-300 text-left w-28">Lokasi / layanan</th>
+                    <th class="px-2.5 py-2 border-r border-slate-300 text-left w-32">PDN/Impor</th>
+                    <th class="px-2.5 py-2 border-r border-slate-300 text-left w-20">TKDN</th>
+                    <th class="px-2.5 py-2 border-r border-slate-300 text-left w-20">SNI</th>
+                    <th class="px-2.5 py-2 border-r border-slate-300 text-left w-32">Kesesuaian</th>
+                    <th class="px-2.5 py-2 border-r border-slate-300 text-left">Bukti / catatan</th>
+                    <th class="no-print px-2 py-2 text-center w-10"></th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200">
+                  ${c.providers.map((v, j) => `
+                    <tr class="bg-blue-50/15">
+                      <td class="p-1.5 border-r border-slate-200"><input class="w-full rounded-lg border border-slate-300 px-2 py-1" value="${esc(v.name || '')}" onchange="setProvider('${it.id}',${j},'name',this.value)" placeholder="Nama penyedia" /></td>
+                      <td class="p-1.5 border-r border-slate-200"><input class="w-full rounded-lg border border-slate-300 px-2 py-1" value="${esc(v.product || '')}" onchange="setProvider('${it.id}',${j},'product',this.value)" placeholder="Merek / URL" /></td>
+                      <td class="p-1.5 border-r border-slate-200"><select class="w-full rounded-lg border border-slate-300 px-1.5 py-1 bg-white" onchange="setProvider('${it.id}',${j},'status',this.value)">${opts(['Belum diperiksa', 'Tayang / ditemukan', 'Tidak ditemukan', 'Perlu verifikasi'], v.status)}</select></td>
+                      <td class="p-1.5 border-r border-slate-200"><input class="w-full rounded-lg border border-slate-300 px-2 py-1" value="${esc(v.stock || '')}" onchange="setProvider('${it.id}',${j},'stock',this.value)" /></td>
+                      <td class="p-1.5 border-r border-slate-200"><input class="w-full rounded-lg border border-slate-300 px-2 py-1" value="${esc(v.delivery || '')}" onchange="setProvider('${it.id}',${j},'delivery',this.value)" /></td>
+                      <td class="p-1.5 border-r border-slate-200"><input class="w-full rounded-lg border border-slate-300 px-2 py-1" value="${esc(v.location || '')}" onchange="setProvider('${it.id}',${j},'location',this.value)" /></td>
+                      <td class="p-1.5 border-r border-slate-200"><select class="w-full rounded-lg border border-slate-300 px-1.5 py-1 bg-white" onchange="setProvider('${it.id}',${j},'origin',this.value)">${opts(['Belum diverifikasi', 'PDN', 'Impor', 'Tidak diketahui'], v.origin)}</select></td>
+                      <td class="p-1.5 border-r border-slate-200"><input class="w-full rounded-lg border border-slate-300 px-2 py-1" value="${esc(v.tkdn || '')}" onchange="setProvider('${it.id}',${j},'tkdn',this.value)" placeholder="%" /></td>
+                      <td class="p-1.5 border-r border-slate-200"><input class="w-full rounded-lg border border-slate-300 px-2 py-1" value="${esc(v.sni || '')}" onchange="setProvider('${it.id}',${j},'sni',this.value)" /></td>
+                      <td class="p-1.5 border-r border-slate-200"><select class="w-full rounded-lg border border-slate-300 px-1.5 py-1 bg-white" onchange="setProvider('${it.id}',${j},'fit',this.value)">${opts(['Belum dinilai', 'Memenuhi', 'Memenuhi sebagian', 'Tidak memenuhi'], v.fit)}</select></td>
+                      <td class="p-1.5 border-r border-slate-200"><input class="w-full rounded-lg border border-slate-300 px-2 py-1" value="${esc(v.evidence || '')}" onchange="setProvider('${it.id}',${j},'evidence',this.value)" /></td>
+                      <td class="no-print p-1.5 text-center"><button class="text-rose-600 hover:bg-rose-50 font-bold px-2 py-1 rounded-lg cursor-pointer" onclick="removeProvider('${it.id}',${j})" title="Hapus Baris">×</button></td>
+                    </tr>
+                  `).join('') || '<tr><td colspan="12" class="text-center py-4 text-slate-400 italic">Belum ada penyedia. Klik <strong>+ Tambah Penyedia</strong> di bawah.</td></tr>'}
+                </tbody>
+              </table>
+            </div>
+            <div class="no-print bg-slate-50 border-t border-slate-200 px-4 py-2.5">
+              <button class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-brand-700 bg-brand-50 hover:bg-brand-100 border border-brand-200 transition cursor-pointer" onclick="addProvider('${it.id}')">
+                + Tambah Penyedia
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function addProvider(id) {
+      ensureItemData(id);
+      state.catalog[id].providers ??= [];
+      state.catalog[id].providers.push({ name: '', product: '', status: 'Belum diperiksa', stock: '', delivery: '', location: '', origin: 'Belum diverifikasi', tkdn: '', sni: '', fit: 'Belum dinilai', evidence: '' });
+      renderAll();
+    }
+
+    function setProvider(id, j, k, v) {
+      state.catalog[id].providers[j][k] = v;
+    }
+
+    function removeProvider(id, j) {
+      state.catalog[id].providers.splice(j, 1);
+      renderAll();
+    }
+
+    function renderPrices() {
+      const el = document.getElementById('priceList');
+      const decisions = document.getElementById('priceDecisionList');
+      if (!state.items.length) {
+        el.innerHTML = '<div class="text-center py-8 text-xs text-slate-500 border-2 border-dashed border-slate-200 rounded-2xl">Tambahkan item pada tab <strong>Master Item</strong> terlebih dahulu.</div>';
+        decisions.innerHTML = '';
+        updatePriceStats();
+        return;
+      }
+
+      el.innerHTML = state.items.map((it, i) => {
+        ensureItemData(it.id);
+        let providers = state.catalog[it.id].providers || [];
+        return `
+          <div class="avoid-break rounded-2xl border-2 border-slate-300 overflow-hidden">
+            <div class="bg-slate-800 text-white px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-[13px]">
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded-md bg-emerald-500 text-slate-950 font-extrabold text-[11px]">ITEM ${i + 1}</span>
+                <span class="font-bold">${esc(it.name || 'Belum diberi nama')}</span>
+              </div>
+              <span class="text-slate-300 text-xs">Vol: <strong class="text-white">${it.volume} ${esc(it.unit)}</strong></span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs border-collapse min-w-[850px]">
+                <thead>
+                  <tr class="bg-slate-100 text-slate-800 font-bold border-b border-slate-300">
+                    <th class="px-2.5 py-2 border-r border-slate-300 text-left">Nama Penyedia (dari Lampiran 1)</th>
+                    <th class="px-2.5 py-2 border-r border-slate-300 text-left">Produk / sumber</th>
+                    <th class="px-2.5 py-2 border-r border-slate-300 text-left w-32">Tanggal</th>
+                    <th class="px-2.5 py-2 border-r border-slate-300 text-right w-32">Harga awal (Rp)</th>
+                    <th class="px-2.5 py-2 border-r border-slate-300 text-right w-32">Penyesuaian (+/- Rp)</th>
+                    <th class="px-2.5 py-2 border-r border-slate-300 text-right w-36 bg-emerald-50">Harga normalisasi</th>
+                    <th class="px-2.5 py-2 border-r border-slate-300 text-left w-40">Status pembanding</th>
+                    <th class="px-2.5 py-2 text-left">Bukti / catatan</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200">
+                  ${providers.map((v, j) => {
+                    v.price ??= 0; v.adjust ??= 0; v.priceDate ??= ''; v.comparable ??= 'Dapat dibandingkan'; v.priceEvidence ??= '';
+                    const norm = (Number(v.price) || 0) + (Number(v.adjust) || 0);
+                    return `
+                      <tr>
+                        <td class="px-2.5 py-2 border-r border-slate-200 font-semibold text-slate-900">${esc(v.name || '(Belum diisi di Lampiran 1)')}</td>
+                        <td class="px-2.5 py-2 border-r border-slate-200 text-slate-600">${esc(v.product || '-')}</td>
+                        <td class="p-1.5 border-r border-slate-200"><input type="date" class="w-full rounded-lg border border-slate-300 px-2 py-1" value="${esc(v.priceDate)}" onchange="setProvider('${it.id}',${j},'priceDate',this.value);renderPrices()" /></td>
+                        <td class="p-1.5 border-r border-slate-200"><input type="number" min="0" class="w-full text-right rounded-lg border border-slate-300 px-2 py-1" value="${v.price}" onchange="setProvider('${it.id}',${j},'price',this.value);renderPrices()" /></td>
+                        <td class="p-1.5 border-r border-slate-200"><input type="number" class="w-full text-right rounded-lg border border-slate-300 px-2 py-1" value="${v.adjust}" onchange="setProvider('${it.id}',${j},'adjust',this.value);renderPrices()" /></td>
+                        <td class="px-2.5 py-2 border-r border-slate-200 text-right font-bold text-emerald-900 bg-emerald-50/40">${rupiah(norm)}</td>
+                        <td class="p-1.5 border-r border-slate-200"><select class="w-full rounded-lg border border-slate-300 px-1.5 py-1 bg-white" onchange="setProvider('${it.id}',${j},'comparable',this.value);renderPrices()">${opts(['Dapat dibandingkan', 'Tidak dapat dibandingkan', 'Perlu verifikasi'], v.comparable)}</select></td>
+                        <td class="p-1.5"><input class="w-full rounded-lg border border-slate-300 px-2 py-1" value="${esc(v.priceEvidence)}" onchange="setProvider('${it.id}',${j},'priceEvidence',this.value)" /></td>
+                      </tr>
+                    `;
+                  }).join('') || '<tr><td colspan="8" class="text-center py-4 text-slate-400 italic">Belum ada penyedia pada Lampiran 1. Tambahkan penyedia terlebih dahulu.</td></tr>'}
+                </tbody>
+              </table>
+            </div>
+            <div class="bg-slate-50 border-t border-slate-200 p-3">
+              <div class="grid grid-cols-2 sm:grid-cols-5 gap-2" id="priceStats_${it.id}"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      decisions.innerHTML = state.items.map((it, i) => {
+        let d = state.priceDecision.items[it.id] ?? (state.priceDecision.items[it.id] = { type: '', unitPrice: 0 });
+        let total = (Number(d.unitPrice) || 0) * (Number(it.volume) || 0);
+        return `
+          <div class="avoid-break rounded-2xl border border-slate-200 bg-slate-50/70 p-4 space-y-3">
+            <div class="flex items-center gap-2 text-xs font-bold text-slate-900">
+              <span class="px-2 py-0.5 rounded-md bg-emerald-600 text-white text-[10px]">ITEM ${i + 1}</span>
+              <span>${esc(it.name || 'Belum diberi nama')}</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+              <div class="space-y-1">
+                <label class="font-semibold text-slate-700">Jenis acuan harga</label>
+                <select class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white" onchange="setDecision('${it.id}','type',this.value)">${opts(['HPS', 'Referensi Harga', 'Belum ditetapkan'], d.type)}</select>
+              </div>
+              <div class="space-y-1">
+                <label class="font-semibold text-slate-700">Harga satuan ditetapkan (Rp)</label>
+                <input type="number" min="0" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white font-semibold" value="${d.unitPrice || 0}" onchange="setDecision('${it.id}','unitPrice',this.value)" />
+              </div>
+              <div class="space-y-1">
+                <label class="font-semibold text-slate-700">Volume</label>
+                <input class="w-full rounded-xl border border-slate-200 px-3 py-2 bg-slate-100 text-slate-600" value="${it.volume} ${esc(it.unit)}" disabled />
+              </div>
+              <div class="space-y-1">
+                <label class="font-semibold text-slate-700">Jumlah harga item</label>
+                <input class="w-full rounded-xl border border-emerald-200 px-3 py-2 bg-emerald-50 text-emerald-950 font-extrabold" value="${rupiah(total)}" disabled />
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      updatePriceStats();
+      let grand = state.items.reduce((a, it) => a + (Number(state.priceDecision.items[it.id]?.unitPrice) || 0) * (Number(it.volume) || 0), 0);
+      document.getElementById('packageHpsTotal').textContent = rupiah(grand);
+    }
+
+    function setDecision(id, k, v) {
+      state.priceDecision.items[id] ??= { type: '', unitPrice: 0 };
+      state.priceDecision.items[id][k] = k === 'unitPrice' ? Number(v) : v;
+      renderPrices();
+      renderSummary();
+    }
+
+    function getItemPriceStats(itemId) {
+      const providers = state.catalog[itemId]?.providers || [];
+      const vals = providers
+        .filter(v => v.comparable === 'Dapat dibandingkan' && Number(v.price) > 0)
+        .map(v => Number(v.price) + (Number(v.adjust) || 0))
+        .filter(v => Number.isFinite(v) && v > 0)
+        .sort((a, b) => a - b);
+      const count = vals.length;
+      const avg = count ? vals.reduce((a, b) => a + b, 0) / count : 0;
+      const median = count ? (count % 2 ? vals[(count - 1) / 2] : (vals[count / 2 - 1] + vals[count / 2]) / 2) : 0;
+      return { count, min: count ? vals[0] : 0, max: count ? vals[count - 1] : 0, avg, median };
+    }
+
+    function updatePriceStats() {
+      state.items.forEach(it => {
+        const el = document.getElementById(`priceStats_${it.id}`);
+        if (!el) return;
+        const s = getItemPriceStats(it.id);
+        el.innerHTML = `
+          <div class="bg-white rounded-xl border border-slate-200 px-3 py-2">
+            <span class="block text-[10px] font-bold uppercase text-slate-500">Jumlah Sumber</span>
+            <strong class="text-sm font-extrabold text-slate-900">${s.count}</strong>
+          </div>
+          <div class="bg-white rounded-xl border border-slate-200 px-3 py-2">
+            <span class="block text-[10px] font-bold uppercase text-slate-500">Harga Minimal</span>
+            <strong class="text-sm font-extrabold text-emerald-700">${rupiah(s.min)}</strong>
+          </div>
+          <div class="bg-white rounded-xl border border-slate-200 px-3 py-2">
+            <span class="block text-[10px] font-bold uppercase text-slate-500">Harga Maksimal</span>
+            <strong class="text-sm font-extrabold text-rose-700">${rupiah(s.max)}</strong>
+          </div>
+          <div class="bg-white rounded-xl border border-slate-200 px-3 py-2">
+            <span class="block text-[10px] font-bold uppercase text-slate-500">Rata-rata Norm.</span>
+            <strong class="text-sm font-extrabold text-brand-700">${rupiah(s.avg)}</strong>
+          </div>
+          <div class="bg-white rounded-xl border border-slate-200 px-3 py-2 col-span-2 sm:col-span-1">
+            <span class="block text-[10px] font-bold uppercase text-slate-500">Median Norm.</span>
+            <strong class="text-sm font-extrabold text-slate-900">${rupiah(s.median)}</strong>
+          </div>
+        `;
+      });
+    }
+
+    function renderSpecs() {
+      const body = document.getElementById('specTableBody');
+      if (!state.items.length) {
+        body.innerHTML = '<tr><td colspan="4" class="text-center py-6 text-slate-400 italic">Belum ada item pada Master Item.</td></tr>';
+        return;
+      }
+      body.innerHTML = state.items.map((it, i) => {
+        ensureItemData(it.id);
+        let sp = state.specs[it.id];
+        return `
+          <tr>
+            <td class="px-3 py-2.5 text-center font-bold border-r border-slate-300">${i + 1}</td>
+            <td class="px-3 py-2.5 font-semibold border-r border-slate-300">${esc(it.name || 'Belum diberi nama')}</td>
+            <td class="p-2 border-r border-slate-300"><textarea rows="2" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5" onchange="setSpec('${it.id}','quality',this.value)" placeholder="Rincian ukuran, kapasitas, material, fungsi, dan standar mutu">${esc(sp.quality || it.description || '')}</textarea></td>
+            <td class="px-3 py-2.5 text-center font-semibold">${it.volume} ${esc(it.unit)}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function setSpec(id, k, v) {
+      state.specs[id][k] = v;
+    }
+
+    function renderSummary() {
+      const missing = state.items.filter(x => !x.name.trim()).length;
+      const priceN = Object.values(state.catalog).flatMap(c => c?.providers || []).filter(v => Number(v.price) > 0).length;
+      const grandTotal = state.items.reduce((a, it) => a + (Number(state.priceDecision.items[it.id]?.unitPrice) || 0) * (Number(it.volume) || 0), 0);
+
+      document.getElementById('summary').innerHTML = `
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+            <span class="text-xs font-bold uppercase text-slate-500">Jumlah Item Paket</span>
+            <strong class="block font-display text-2xl font-extrabold text-slate-900 mt-1">${state.items.length}</strong>
+          </div>
+          <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+            <span class="text-xs font-bold uppercase text-slate-500">Item Tanpa Nama</span>
+            <strong class="block font-display text-2xl font-extrabold ${missing ? 'text-rose-600' : 'text-emerald-600'} mt-1">${missing}</strong>
+          </div>
+          <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+            <span class="text-xs font-bold uppercase text-slate-500">Sumber Harga Tercatat</span>
+            <strong class="block font-display text-2xl font-extrabold text-brand-700 mt-1">${priceN}</strong>
+          </div>
+        </div>
+
+        <div class="rounded-2xl border border-slate-200 p-4 space-y-1 text-xs sm:text-[13px]">
+          <p class="font-bold text-slate-500 uppercase tracking-wider text-[11px]">Identitas Paket</p>
+          <p class="font-display font-extrabold text-base text-slate-900">${esc(state.package.name || 'Nama paket belum diisi')}</p>
+          <p class="text-slate-600">${esc(state.package.opd || 'OPD belum diisi')} · Kode: <strong>${esc(state.package.code || '-')}</strong> · Tahun: <strong>${esc(state.package.year || '-')}</strong></p>
+        </div>
+
+        <div class="overflow-x-auto rounded-2xl border border-slate-300">
+          <table class="w-full text-xs border-collapse">
+            <thead>
+              <tr class="bg-slate-100 text-slate-800 font-bold border-b border-slate-300">
+                <th class="px-3 py-2 text-center w-12 border-r border-slate-300">No.</th>
+                <th class="px-3 py-2 text-left border-r border-slate-300">Uraian Item</th>
+                <th class="px-3 py-2 text-center w-24 border-r border-slate-300">Volume</th>
+                <th class="px-3 py-2 text-center w-24 border-r border-slate-300">Satuan</th>
+                <th class="px-3 py-2 text-right w-44">Harga Acuan Ditetapkan</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200">
+              ${state.items.map((x, i) => `
+                <tr>
+                  <td class="px-3 py-2 text-center font-bold border-r border-slate-300">${i + 1}</td>
+                  <td class="px-3 py-2 border-r border-slate-300 font-medium">${esc(x.name || '(Belum diberi nama)')}</td>
+                  <td class="px-3 py-2 text-center border-r border-slate-300">${x.volume}</td>
+                  <td class="px-3 py-2 text-center border-r border-slate-300">${esc(x.unit)}</td>
+                  <td class="px-3 py-2 text-right font-bold text-emerald-900">${rupiah((Number(state.priceDecision.items[x.id]?.unitPrice) || 0) * (Number(x.volume) || 0))}</td>
+                </tr>
+              `).join('') || '<tr><td colspan="5" class="text-center py-4 text-slate-400">Belum ada item</td></tr>'}
+              <tr class="bg-emerald-50 font-extrabold text-emerald-950 border-t-2 border-slate-300">
+                <td colspan="4" class="px-3 py-2.5 text-right uppercase">Total HPS / Referensi Harga Seluruh Item</td>
+                <td class="px-3 py-2.5 text-right">${rupiah(grandTotal)}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-xs sm:text-[13px] space-y-1.5">
+          <p><strong>Status Katalog:</strong> ${esc(state.decision.catalogue || '-')} &nbsp;·&nbsp; <strong>Metode:</strong> ${esc(state.decision.method || '-')} &nbsp;·&nbsp; <strong>Pelaksana:</strong> ${esc(state.decision.executor || '-')}</p>
+          <p><strong>Dasar Pemilihan Harga:</strong> ${esc(state.priceDecision.reason || '-')}</p>
+        </div>
+      `;
+    }
+
+    function renderAll() {
+      renderItems();
+      renderCatalog();
+      renderPrices();
+      renderSpecs();
+      renderSummary();
+      bindValues();
+      lucide.createIcons();
+    }
+
+    function bindValues() {
+      document.querySelectorAll('[data-bind]').forEach(el => {
+        let path = el.dataset.bind.split('.'), obj = state;
+        path.forEach((p, i) => {
+          if (i === path.length - 1) {
+            if (document.activeElement !== el) el.value = obj[p] ?? '';
+          } else obj = obj[p] ?? (obj[p] = {});
+        });
+      });
+      document.querySelectorAll('[data-check]').forEach(el => el.checked = !!state.checks[el.dataset.check]);
+    }
+
+    function setPath(path, value) {
+      let p = path.split('.'), obj = state;
+      for (let i = 0; i < p.length - 1; i++) obj = obj[p[i]] ?? (obj[p[i]] = {});
+      obj[p.at(-1)] = value;
+    }
+
+    document.addEventListener('input', e => {
+      if (e.target.matches('[data-bind]')) setPath(e.target.dataset.bind, e.target.value);
+      if (e.target.matches('[data-check]')) state.checks[e.target.dataset.check] = e.target.checked;
+    });
+
+    document.addEventListener('change', e => {
+      if (e.target.matches('[data-bind]')) setPath(e.target.dataset.bind, e.target.value);
+      if (e.target.matches('[data-check]')) state.checks[e.target.dataset.check] = e.target.checked;
+    });
+
+    document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => {
+      document.querySelectorAll('.tabs button').forEach(x => x.classList.remove('active'));
+      document.querySelectorAll('.panel').forEach(x => x.classList.remove('active'));
+      b.classList.add('active');
+      document.getElementById(b.dataset.tab).classList.add('active');
+      renderSummary();
+    }));
+
+    function saveLocal() {
+      localStorage.setItem('analisisPasarV2', JSON.stringify(state));
+      showToast('Data berhasil tersimpan di browser ini.');
+    }
+
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = (state.package.code || 'analisis-pasar-v2') + '.json';
+      a.click();
+      URL.revokeObjectURL(a.href);
+      showToast('File JSON berhasil diekspor.');
+    }
+
+    function exportExcel() {
+      if (typeof XLSX === 'undefined') {
+        showToast('Komponen ekspor Excel belum dimuat. Periksa koneksi internet Anda.', true);
+        return;
+      }
+      const wb = XLSX.utils.book_new();
+      const addSheet = (name, rows, widths) => {
+        const ws = XLSX.utils.aoa_to_sheet(rows);
+        if (widths) ws['!cols'] = widths.map(w => ({ wch: w }));
+        ws['!autofilter'] = { ref: ws['!ref'] || 'A1' };
+        XLSX.utils.book_append_sheet(wb, ws, name);
+        return ws;
+      };
+      const pkg = state.package || {}, analysis = state.analysis || {}, decision = state.decision || {};
+      const total = state.items.reduce((a, it) => a + (Number(state.priceDecision.items[it.id]?.unitPrice) || 0) * (Number(it.volume) || 0), 0);
+
+      addSheet('Ringkasan', [
+        ['FORMULIR ANALISIS PASAR V2.3'], ['Identitas Paket', 'Nilai'],
+        ['Nomor / Kode Paket', pkg.code || ''], ['Nama Paket', pkg.name || ''], ['Perangkat Daerah', pkg.opd || ''], ['PPK', pkg.ppk || ''],
+        ['Sumber Dana', pkg.fund || ''], ['Tahun Anggaran', pkg.year || ''], ['Lokasi Penyerahan / Pelaksanaan', pkg.location || ''], ['Tanggal Analisis', pkg.date || ''],
+        ['Uraian Kebutuhan / Latar Belakang', pkg.need || ''], [], ['ANALISIS LIMA UNSUR PASAR', ''],
+        ['Ketersediaan barang/jasa dan penyedia katalog', analysis.availability || ''], ['Volume dan spesifikasi', analysis.volume || ''],
+        ['Kemampuan penyedia: waktu, lokasi, layanan', analysis.capability || ''], ['Kesesuaian dengan kategori', analysis.category || ''],
+        ['Perbandingan harga katalog dan produk sejenis di luar katalog', analysis.priceComparison || ''], ['Kesimpulan Analisis Pasar', analysis.conclusion || ''], [],
+        ['PERTIMBANGAN METODE DAN PELAKSANAAN', ''], ['Ketersediaan di Katalog Elektronik', decision.catalogue || ''],
+        ['Metode / Strategi yang dipertimbangkan', decision.method || ''], ['Pelaksana yang dipertimbangkan', decision.executor || ''],
+        ['Nilai Perkiraan Paket (Rp)', Number(decision.packageValue) || 0], ['Alasan / Justifikasi Pemilihan Strategi', decision.justification || ''],
+        ['Catatan / Tindak Lanjut', decision.notes || ''], [], ['Total HPS / Referensi Harga seluruh item (Rp)', total],
+        ['Dasar pemilihan harga', state.priceDecision.reason || '']
+      ], [48, 90]);
+
+      addSheet('Daftar Barang', [['No.', 'Uraian Item Barang/Jasa', 'Spesifikasi Ringkas / Fungsi', 'Volume', 'Satuan'],
+        ...state.items.map((it, i) => [i + 1, it.name || '', it.description || '', Number(it.volume) || 0, it.unit || ''])
+      ], [8, 42, 60, 14, 16]);
+
+      const l1 = [['No. Item', 'Uraian Item', 'Nama Penyedia', 'Produk / Tautan Katalog', 'Status Katalog', 'Stok / Volume', 'Estimasi Waktu Pemenuhan', 'Lokasi / Layanan', 'PDN / Impor', 'TKDN', 'SNI', 'Kesesuaian Teknis', 'Bukti / Catatan']];
+      state.items.forEach((it, i) => {
+        const providers = state.catalog[it.id]?.providers || [];
+        if (!providers.length) l1.push([i + 1, it.name || '', '', '', '', '', '', '', '', '', '', '', '']);
+        providers.forEach(v => l1.push([i + 1, it.name || '', v.name || '', v.product || '', v.status || '', v.stock || '', v.delivery || '', v.location || '', v.origin || '', v.tkdn || '', v.sni || '', v.fit || '', v.evidence || '']));
+      });
+      addSheet('Lampiran 1 - Katalog', l1, [10, 34, 28, 42, 22, 18, 24, 28, 18, 12, 14, 22, 42]);
+
+      const l2 = [['No. Item', 'Uraian Item', 'Nama Penyedia', 'Produk / Sumber', 'Tanggal Harga', 'Harga Awal (Rp)', 'Penyesuaian (+/- Rp)', 'Harga Normalisasi (Rp)', 'Status Pembanding', 'Bukti / Catatan']];
+      state.items.forEach((it, i) => {
+        const providers = state.catalog[it.id]?.providers || [];
+        if (!providers.length) l2.push([i + 1, it.name || '', '', '', '', '', '', '', '', '']);
+        providers.forEach(v => l2.push([i + 1, it.name || '', v.name || '', v.product || '', v.priceDate || '', Number(v.price) || 0, Number(v.adjust) || 0, (Number(v.price) || 0) + (Number(v.adjust) || 0), v.comparable || '', v.priceEvidence || '']));
+      });
+      addSheet('Lampiran 2 - Sumber Harga', l2, [10, 34, 28, 42, 16, 20, 22, 24, 25, 42]);
+
+      addSheet('Statistik Harga', [['No. Item', 'Uraian Item', 'Jumlah Sumber Harga', 'Harga Minimal Normalisasi (Rp)', 'Harga Maksimal Normalisasi (Rp)', 'Rata-rata Normalisasi (Rp)', 'Median Normalisasi (Rp)'],
+        ...state.items.map((it, i) => { const st = getItemPriceStats(it.id); return [i + 1, it.name || '', st.count, st.count ? st.min : '', st.count ? st.max : '', st.count ? st.avg : '', st.count ? st.median : '']; })
+      ], [10, 36, 20, 28, 28, 28, 28]);
+
+      addSheet('Penetapan Harga', [['No. Item', 'Uraian Item', 'Jenis Acuan Harga', 'Volume', 'Satuan', 'Harga Satuan Ditetapkan (Rp)', 'Jumlah Harga Item (Rp)'],
+        ...state.items.map((it, i) => { const d = state.priceDecision.items[it.id] || {}; const up = Number(d.unitPrice) || 0; return [i + 1, it.name || '', d.type || '', Number(it.volume) || 0, it.unit || '', up, up * (Number(it.volume) || 0)]; }),
+        [], ['', '', '', '', '', 'TOTAL PAKET (Rp)', total]
+      ], [10, 36, 22, 14, 14, 28, 26]);
+
+      const l3 = [['A. RINCIAN SPESIFIKASI TEKNIS / KAK'], ['No.', 'Uraian Item Barang/Jasa', 'Spesifikasi Mutu / Kualitas', 'Jumlah / Kuantitas', 'Satuan'],
+        ...state.items.map((it, i) => [i + 1, it.name || '', state.specs[it.id]?.quality || it.description || '', Number(it.volume) || 0, it.unit || '']),
+        [], ['A.2 KETENTUAN UMUM WAKTU SERTA LOKASI & LAYANAN'], ['Aspek', 'Uraian'], ['Spesifikasi Waktu', state.specGeneral?.time || ''], ['Spesifikasi Lokasi & Layanan', state.specGeneral?.location || ''],
+        [], ['B. CEKLIS PEMENUHAN KEBIJAKAN AFIRMASI & REGULASI TEKNIS'], ['Aspek Reviu Kebijakan', 'Status Pemenuhan', 'Keterangan / Justifikasi PPK'],
+        ['Produk Dalam Negeri (PDN) & TKDN', state.affirmation?.pdn || '', state.affirmation?.pdnNote || ''],
+        ['Standar Nasional Indonesia (SNI)', state.affirmation?.sni || '', state.affirmation?.sniNote || ''],
+        ['Produk Usaha Mikro, Kecil & Koperasi (UMKK)', state.affirmation?.umkk || '', state.affirmation?.umkkNote || ''],
+        ['Produk Ramah Lingkungan Hidup', state.affirmation?.green || '', state.affirmation?.greenNote || ''],
+        ['Kelengkapan Dokumen Barang Impor (jika ada)', state.affirmation?.import || '', state.affirmation?.importNote || ''],
+        [], ['Kesimpulan Reviu dan Penetapan Spesifikasi', state.specConclusion || '']
+      ];
+      addSheet('Lampiran 3 - Spesifikasi', l3, [48, 42, 70, 20, 16]);
+
+      wb.Props = { Title: 'Formulir Analisis Pasar V2.3', Subject: 'Analisis Pasar Pengadaan Barang/Jasa', Author: 'Formulir Analisis Pasar' };
+      const safe = (pkg.code || 'Analisis_Pasar').toString().replace(/[\\/:*?"<>|\s]+/g, '_').slice(0, 60);
+      XLSX.writeFile(wb, `${safe}_Analisis_Pasar.xlsx`);
+      showToast('File Excel (.xlsx) berhasil diekspor.');
+    }
+
+    function importJSON(e) {
+      const f = e.target.files[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = () => {
+        try {
+          const d = JSON.parse(r.result);
+          if (!d.package || !Array.isArray(d.items)) throw Error();
+          Object.keys(state).forEach(k => delete state[k]);
+          Object.assign(state, d);
+          renderAll();
+          showToast('Data JSON berhasil diimpor.');
+        } catch (err) {
+          showToast('File JSON tidak sesuai format formulir.', true);
+        }
+      };
+      r.readAsText(f);
+      e.target.value = '';
+    }
+
+    function clearAll() {
+      showConfirm('Hapus seluruh data formulir dari halaman dan penyimpanan browser?', () => {
+        localStorage.removeItem('analisisPasarV2');
+        location.reload();
+      });
+    }
+
+    (function init() {
+      const saved = localStorage.getItem('analisisPasarV2');
+      if (saved) {
+        try {
+          const d = JSON.parse(saved);
+          Object.assign(state, d);
+          state.priceDecision ??= { reason: '', items: {} };
+          state.priceDecision.items ??= {};
+          state.specGeneral ??= { time: '', location: '' };
+          state.affirmation ??= {};
+          state.items.forEach(it => {
+            let c = state.catalog[it.id] ?? (state.catalog[it.id] = {});
+            if (!Array.isArray(c.providers)) {
+              const oldPrices = state.prices?.[it.id] || [];
+              c.providers = [];
+              if (c.product || c.source) c.providers.push({ name: c.provider || '', product: c.product || '', status: c.status || 'Belum diperiksa', stock: c.stock || '', delivery: c.delivery || '', location: c.location || '', origin: c.origin || 'Belum diverifikasi', tkdn: c.tkdn || '', sni: c.sni || '', fit: c.fit || 'Belum dinilai', evidence: c.evidence || '' });
+              oldPrices.forEach(pr => c.providers.push({ name: pr.source || '', product: '', status: 'Perlu verifikasi', price: pr.base || 0, adjust: pr.adjust || 0, priceDate: pr.date || '', comparable: pr.comparable || 'Perlu verifikasi', priceEvidence: pr.evidence || '' }));
+            }
+            state.specs[it.id] ??= {};
+          });
+        } catch (e) {}
+      }
+      if (!state.items.length) addItem();
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
