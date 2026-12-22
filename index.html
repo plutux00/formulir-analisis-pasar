@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Aplikasi Bantu V2.7 — Formulir DPP dan Analisis Pasar (Barang &amp; Jasa Lainnya)</title>
+  <title>Aplikasi Bantu V2.8 — Formulir DPP dan Analisis Pasar (Barang &amp; Jasa Lainnya)</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Google Fonts: Inter & Plus Jakarta Sans -->
@@ -61,20 +61,6 @@
       display: none;
     }
 
-    /* Definisi ukuran halaman Portrait & Landscape */
-    @page {
-      size: A4 portrait;
-      margin: 12mm 15mm 12mm 18mm;
-    }
-    @page portrait-page {
-      size: A4 portrait;
-      margin: 12mm 15mm 12mm 18mm;
-    }
-    @page landscape-page {
-      size: A4 landscape;
-      margin: 10mm 12mm 10mm 12mm;
-    }
-
     @media print {
       html, body {
         background: #ffffff !important;
@@ -95,7 +81,7 @@
         display: block !important;
       }
 
-      /* PERBAIKAN 1: Nol-kan margin SEMUA elemen, termasuk yang match .space-y-* */
+      /* Nol-kan margin SEMUA elemen pembungkus & Tailwind space-y-* */
       main,
       main > *,
       .portrait-group-top,
@@ -112,7 +98,6 @@
         margin-bottom: 0 !important;
       }
 
-      /* PERBAIKAN 2: Pembungkus TIDAK boleh punya break sendiri */
       .portrait-group-top,
       .landscape-wrapper,
       .portrait-group-bottom {
@@ -120,12 +105,6 @@
         width: 100% !important;
         margin: 0 !important;
         padding: 0 !important;
-        break-before: auto !important;
-        page-break-before: auto !important;
-        break-after: auto !important;
-        page-break-after: auto !important;
-        break-inside: auto !important;
-        page-break-inside: auto !important;
       }
 
       .panel {
@@ -138,34 +117,43 @@
         background: #ffffff !important;
       }
 
-      /* PERBAIKAN 3: Hanya panel yang menentukan page break. */
-      #dpp {
-        page: portrait-page !important;
+      /* ======================================================= */
+      /* MODE 1: CETAK DPP (PORTRAIT)                            */
+      /* ======================================================= */
+      body.print-mode-portrait .landscape-wrapper,
+      body.print-mode-portrait #lamp1,
+      body.print-mode-portrait #lamp2,
+      body.print-mode-portrait #lamp3,
+      body.print-mode-portrait #items {
+        display: none !important;
+      }
+      body.print-mode-portrait #dpp {
         break-before: auto !important;
         page-break-before: auto !important;
       }
-      #utama {
-        page: portrait-page !important;
+      body.print-mode-portrait #utama,
+      body.print-mode-portrait #ringkasan {
         break-before: page !important;
         page-break-before: always !important;
       }
-      #lamp1 {
-        page: landscape-page !important;
-        break-before: page !important;
-        page-break-before: always !important;
+
+      /* ======================================================= */
+      /* MODE 2: CETAK LAMPIRAN (LANDSCAPE)                      */
+      /* ======================================================= */
+      body.print-mode-landscape .portrait-group-top,
+      body.print-mode-landscape .portrait-group-bottom,
+      body.print-mode-landscape #dpp,
+      body.print-mode-landscape #utama,
+      body.print-mode-landscape #ringkasan,
+      body.print-mode-landscape #items {
+        display: none !important;
       }
-      #lamp2 {
-        page: landscape-page !important;
-        break-before: page !important;
-        page-break-before: always !important;
+      body.print-mode-landscape #lamp1 {
+        break-before: auto !important;
+        page-break-before: auto !important;
       }
-      #lamp3 {
-        page: landscape-page !important;
-        break-before: page !important;
-        page-break-before: always !important;
-      }
-      #ringkasan {
-        page: portrait-page !important;
+      body.print-mode-landscape #lamp2,
+      body.print-mode-landscape #lamp3 {
         break-before: page !important;
         page-break-before: always !important;
       }
@@ -269,7 +257,7 @@
           DPP
         </div>
         <div>
-          <p class="text-[10px] font-bold uppercase tracking-widest text-brand-700">Aplikasi Bantu • V 2.7</p>
+          <p class="text-[10px] font-bold uppercase tracking-widest text-brand-700">Aplikasi Bantu • V 2.8</p>
           <h1 class="font-display text-sm sm:text-base font-extrabold text-slate-900 leading-tight">
             Formulir DPP dan Analisis Pasar (Barang &amp; Jasa Lainnya)
           </h1>
@@ -300,9 +288,13 @@
           <span>Impor JSON</span>
         </button>
         <input id="importFile" type="file" accept=".json,application/json" hidden onchange="importJSON(event)" />
-        <button onclick="printDocument()" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold text-white bg-brand-600 hover:bg-brand-700 shadow-xs transition cursor-pointer">
+        <button onclick="printMode('portrait')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-white bg-brand-600 hover:bg-brand-700 shadow-xs transition cursor-pointer" title="Cetak Surat DPP, Form Utama, dan Finalisasi (A4 Portrait)">
           <i data-lucide="printer" class="w-3.5 h-3.5"></i>
-          <span>Cetak / PDF</span>
+          <span>Cetak DPP (Portrait)</span>
+        </button>
+        <button onclick="printMode('landscape')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 shadow-xs transition cursor-pointer" title="Cetak Lampiran 1, 2, dan 3 (A4 Landscape)">
+          <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
+          <span>Cetak Lampiran (Landscape)</span>
         </button>
         <button onclick="clearAll()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition cursor-pointer" title="Kosongkan Seluruh Form">
           <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
@@ -938,7 +930,7 @@
     </div>
 
     <footer class="no-print text-center text-xs text-slate-500 py-4">
-      Aplikasi Bantu V 2.7 · Formulir DPP dan Analisis Pasar (Barang &amp; Jasa Lainnya) · Pastikan dasar hukum dan ketentuan kategori diverifikasi sebelum digunakan sebagai dokumen resmi.
+      Aplikasi Bantu V 2.8 · Formulir DPP dan Analisis Pasar (Barang &amp; Jasa Lainnya) · Pastikan dasar hukum dan ketentuan kategori diverifikasi sebelum digunakan sebagai dokumen resmi.
     </footer>
   </main>
 
@@ -1029,14 +1021,53 @@
     function cleanupPrintView() {
       document.querySelectorAll('.print-mirror').forEach(el => el.remove());
       document.querySelectorAll('.has-print-mirror').forEach(el => el.classList.remove('has-print-mirror'));
+      document.body.classList.remove('print-mode-portrait', 'print-mode-landscape');
+      const dynStyle = document.getElementById('dynamic-page-orientation');
+      if (dynStyle) dynStyle.remove();
+      if (window._originalDocTitle) {
+        document.title = window._originalDocTitle;
+        delete window._originalDocTitle;
+      }
+    }
+
+    function printMode(mode) {
+      cleanupPrintView();
+      preparePrintView();
+
+      // Simpan judul asli lalu ubah sementara untuk default nama file PDF
+      window._originalDocTitle = document.title;
+      const rawNoDpp = (state.dpp?.number || state.package?.code || 'DPP').trim();
+      // Bersihkan karakter yang tidak valid untuk nama file (/, \, :, *, ?, ", <, >, |)
+      const safeNoDpp = rawNoDpp.replace(/[\\/:*?"<>|]+/g, '-').replace(/\s+/g, '_');
+
+      const style = document.createElement('style');
+      style.id = 'dynamic-page-orientation';
+      if (mode === 'landscape') {
+        document.body.classList.add('print-mode-landscape');
+        document.title = `${safeNoDpp}_lampiran`;
+        style.textContent = '@page { size: A4 landscape; margin: 12mm; }';
+      } else {
+        document.body.classList.add('print-mode-portrait');
+        document.title = `${safeNoDpp}_utama`;
+        style.textContent = '@page { size: A4 portrait; margin: 20mm 20mm 25mm 30mm; }';
+      }
+      document.head.appendChild(style);
+
+      setTimeout(() => {
+        window.print();
+      }, 150);
     }
 
     function printDocument() {
-      preparePrintView();
-      window.print();
+      printMode('portrait');
     }
 
-    window.addEventListener('beforeprint', preparePrintView);
+    window.addEventListener('beforeprint', () => {
+      if (!document.body.classList.contains('print-mode-portrait') && !document.body.classList.contains('print-mode-landscape')) {
+        preparePrintView();
+        document.body.classList.add('print-mode-portrait');
+      }
+    });
     window.addEventListener('afterprint', cleanupPrintView);
 
     function getTotalHps() {
@@ -1794,7 +1825,7 @@
       const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = (state.package.code || 'dpp-analisis-pasar-v2.7') + '.json';
+      a.download = (state.package.code || 'dpp-analisis-pasar-v2.8') + '.json';
       a.click();
       URL.revokeObjectURL(a.href);
       showToast('File JSON berhasil diekspor.');
@@ -1817,7 +1848,7 @@
       const total = getTotalHps();
 
       addSheet('Ringkasan', [
-        ['FORMULIR DPP DAN ANALISIS PASAR V 2.7'], ['Identitas Paket', 'Nilai'],
+        ['FORMULIR DPP DAN ANALISIS PASAR V 2.8'], ['Identitas Paket', 'Nilai'],
         ['Nomor / Kode Paket', pkg.code || ''], ['Nama Paket', pkg.name || ''], ['Perangkat Daerah', pkg.opd || ''], ['PPK', pkg.ppk || ''],
         ['Sumber Dana', pkg.fund || ''], ['Tahun Anggaran', pkg.year || ''], ['Lokasi Penyerahan / Pelaksanaan', pkg.location || ''], ['Tanggal Analisis', pkg.date || ''],
         ['Uraian Kebutuhan / Latar Belakang', pkg.need || ''], [], ['ANALISIS LIMA UNSUR PASAR', ''],
@@ -1873,9 +1904,9 @@
       ];
       addSheet('Lampiran 3 - Spesifikasi', l3, [48, 42, 70, 20, 16]);
 
-      wb.Props = { Title: 'Formulir DPP dan Analisis Pasar V2.7', Subject: 'DPP dan Analisis Pasar Pengadaan Barang/Jasa', Author: 'Aplikasi Bantu V2.7' };
+      wb.Props = { Title: 'Formulir DPP dan Analisis Pasar V2.8', Subject: 'DPP dan Analisis Pasar Pengadaan Barang/Jasa', Author: 'Aplikasi Bantu V2.8' };
       const safe = (pkg.code || 'DPP_Analisis_Pasar').toString().replace(/[\\/:*?"<>|\s]+/g, '_').slice(0, 60);
-      XLSX.writeFile(wb, `${safe}_V2.7.xlsx`);
+      XLSX.writeFile(wb, `${safe}_V2.8.xlsx`);
       showToast('File Excel (.xlsx) berhasil diekspor.');
     }
 
@@ -1955,7 +1986,7 @@
         const a = document.createElement('a');
         const safe = (pkg.code || 'DPP_Analisis_Pasar').toString().replace(/[\\/:*?"<>|\s]+/g, '_').slice(0, 60);
         a.href = url;
-        a.download = `${safe}_Dari_Template_V2.7.xlsx`;
+        a.download = `${safe}_Dari_Template_V2.8.xlsx`;
         a.click();
         URL.revokeObjectURL(url);
 

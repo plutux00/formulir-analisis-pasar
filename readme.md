@@ -1,39 +1,86 @@
-# Formulir Analisis Pasar V2.3 (E-Purchasing & PBJ)
+# Aplikasi Bantu — Formulir DPP dan Analisis Pasar V2.8 (Barang & Jasa Lainnya)
 
-Aplikasi web mandiri berbasis HTML, Tailwind CSS, dan JavaScript untuk membantu **Pejabat Pembuat Komitmen (PPK)** menyusun **Formulir Analisis Pasar Barang & Jasa Lainnya** secara terstruktur sesuai acuan **Peraturan LKPP Nomor 2 Tahun 2026** dan **Peraturan LKPP Nomor 3 Tahun 2026**.
+![Versi](https://img.shields.io/badge/Versi-2.8-blue?style=flat-square)
+![Format](https://img.shields.io/badge/Format-Single--File%20HTML-emerald?style=flat-square)
+![Regulasi](https://img.shields.io/badge/Acuan-Perlem%20LKPP%202%20%26%203%20%2F%202026-indigo?style=flat-square)
 
-## Fitur Utama
+Aplikasi web mandiri (*single-file HTML*) untuk membantu **Pejabat Pembuat Komitmen (PPK)** menyusun **Dokumen Persiapan Pengadaan (DPP)** beserta **Analisis Pasar** (5 unsur wajib) dan **Lampiran Kertas Kerja** secara terintegrasi, rapi, dan siap cetak ke PDF/kertas A4.
 
-### 1. Form Utama (Identitas & Analisis Pasar)
-- **Identitas Paket Pengadaan**: Pencatatan kode/nama paket, OPD/Satker, PPK, sumber dana, tahun anggaran, lokasi penyerahan, tanggal analisis, dan uraian kebutuhan.
-- **Analisis 5 Unsur Pasar**: Form terstruktur sesuai **Pasal 12 ayat (6) Perlem LKPP No. 2 Tahun 2026**, meliputi ketersediaan barang/jasa & penyedia katalog, pemenuhan volume & spesifikasi, kemampuan penyedia (waktu, lokasi, layanan), kesesuaian kategori, serta perbandingan harga katalog dengan luar katalog.
-- **Pertimbangan Metode & Pelaksana**: Pilihan status ketersediaan katalog, metode/strategi pemilihan (*E-Purchasing* Pembelian Langsung/Negosiasi/Mini-Kompetisi, Pengadaan Langsung, atau lainnya), pelaksana (PP/PPK/Pokja), nilai perkiraan paket, dan justifikasi.
+---
 
-### 2. Master Item Terintegrasi
-- Pengelolaan daftar item barang/jasa secara terpusat (tambah, ubah, dan hapus item beserta volume, satuan, serta spesifikasi ringkas).
-- **Sinkronisasi Otomatis**: Data dari Master Item otomatis mengalir ke **Lampiran 1**, **Lampiran 2**, **Lampiran 3**, dan **Ringkasan**, sehingga tidak perlu mengetik ulang.
+## ✨ Pembaruan Utama di Versi 2.8
+* **Auto Nama File PDF saat Cetak:** Nama file PDF otomatis disesuaikan dengan Nomor Surat DPP (atau Kode Paket jika nomor surat kosong) serta jenis orientasi cetak:
+  * Mode **Cetak DPP (Portrait):** `[Nomor_Surat_DPP]_utama.pdf`
+  * Mode **Cetak Lampiran (Landscape):** `[Nomor_Surat_DPP]_lampiran.pdf`
+  *(Karakter khusus seperti `/`, `\`, `:`, `*`, `?`, `"`, `<`, `>`, `|` otomatis dibersihkan agar aman untuk nama file sistem operasi).*
+* **Pemisahan Orientasi Cetak Cerdas:**
+  * **A4 Portrait** untuk *Surat DPP*, *Form Utama*, dan *Finalisasi*.
+  * **A4 Landscape** untuk *Lampiran 1 (Katalog)*, *Lampiran 2 (Harga & Statistik)*, dan *Lampiran 3 (Spesifikasi & Afirmasi)*.
+* **Print Mirroring Otomatis:** Seluruh isian `input`, `select`, dan `textarea` disalin otomatis ke elemen teks statis khusus saat dicetak agar tidak ada teks yang terpotong pada PDF.
 
-### 3. Lampiran 1 — Penelusuran Katalog & Ketersediaan Pasar
-- Pencatatan satu atau lebih penyedia untuk setiap item kebutuhan.
-- Kolom evaluasi lengkap: nama penyedia, produk/tautan katalog, status tayang, stok/volume, estimasi waktu pemenuhan, lokasi/layanan, status PDN/Impor, nilai TKDN, SNI, kesesuaian teknis, serta bukti/catatan.
-- Daftar penyedia yang diinput di Lampiran 1 otomatis menjadi baris sumber harga pada Lampiran 2.
+---
 
-### 4. Lampiran 2 — Pengumpulan & Analisis Harga Pasar
-- **Normalisasi Harga Otomatis**: Perhitungan harga normalisasi dari harga awal ditambah/dikurangi penyesuaian biaya relevan (ongkir, instalasi, pajak, dll.).
-- **Statistik Harga Otomatis**: Menghitung secara *real-time* **Jumlah Sumber**, **Harga Minimal**, **Harga Maksimal**, **Rata-rata**, dan **Median** khusus dari sumber berstatus *"Dapat dibandingkan"* dengan harga > 0.
-- **Penetapan HPS / Referensi Harga**: Input penetapan jenis acuan harga dan harga satuan per item dengan kalkulasi otomatis total harga per item dan **Total Nilai Paket**.
+## ⚖️ Dasar Regulasi Acuan
+* **Peraturan LKPP Nomor 2 Tahun 2026** tentang Katalog Elektronik dalam Pengadaan Barang/Jasa Pemerintah *(khususnya Pasal 12 ayat 5 & 6 terkait 5 unsur Analisa Pasar)*.
+* **Peraturan LKPP Nomor 3 Tahun 2026** tentang Pedoman Persiapan dan Pelaksanaan Pengadaan Barang/Jasa Pemerintah melalui Penyedia *(Lampiran I untuk Barang & Jasa Lainnya)*.
 
-### 5. Lampiran 3 — Spesifikasi Teknis / KAK & Kebijakan Afirmasi
-- **Rincian Mutu & Kuantitas**: Tabel spesifikasi teknis per item yang terhubung langsung dengan Master Item.
-- **Ketentuan Umum**: Input spesifikasi waktu serta lokasi dan layanan untuk seluruh item paket.
-- **Ceklis Afirmasi**: Reviu pemenuhan kebijakan PDN/TKDN, SNI, UMKK, produk ramah lingkungan hidup, serta kelengkapan dokumen barang impor.
+---
 
-### 6. Ringkasan & Validasi Akhir
-- Dashboard ringkasan jumlah item, peringatan item tanpa nama, jumlah sumber harga tercatat, dan total HPS/Referensi Harga seluruh item.
-- Daftar periksa (*checklist*) validasi administratif sebelum dokumen difinalisasi.
+## 🗂️ Struktur Navigasi (Tab Aplikasi)
 
-### 7. Penyimpanan, Ekspor, Impor & Cetak
-- **Simpan Lokal**: Menyimpan progres pengisian secara langsung di peramban menggunakan `localStorage`.
-- **Ekspor & Impor JSON**: Memudahkan pencadangan (*backup*), pemindahan data antar perangkat, atau pengeditan lanjutan.
-- **Ekspor Excel (`.xlsx`)**: Menghasilkan file Excel multi-sheet lengkap (Ringkasan, Daftar Barang, Lampiran 1, Lampiran 2, Statistik Harga, Penetapan Harga, dan Lampiran 3) menggunakan SheetJS.
-- **Cetak / Simpan PDF**: Tata letak dioptimalkan khusus untuk pencetakan (`@media print`) dengan pemisahan halaman otomatis per lampiran.
+1. **1. Surat DPP**
+   * Unggah **Kop Surat Instansi** (PNG/JPG/WEBP) yang hanya muncul pada halaman header Surat DPP saat dicetak.
+   * Tujuan surat (**Yth.**) otomatis menyesuaikan berdasarkan total nilai HPS di Lampiran 2:
+     * HPS **> Rp200.000.000**: *Kepala Bagian Pengadaan Barang dan Jasa Setda Kabupaten Tabanan*.
+     * HPS **≤ Rp200.000.000**: *Pejabat Pengadaan Pada [Perangkat Daerah]*.
+   * Dukungan mode **Non-Konsolidasi** (menampilkan Program, Kegiatan, Sub Kegiatan) dan **Konsolidasi** (menyembunyikan ketiganya).
+   * Rincian ketentuan teknis, metode pencairan (GU/LS/UP), cara pembayaran, dan blok pengesahan PA/KPA/PPK.
+2. **2. Form Utama**
+   * Identitas paket pengadaan, latar belakang kebutuhan.
+   * **Analisis Lima Unsur Pasar** sesuai Pasal 12 ayat (6) Perlem LKPP No. 2/2026.
+   * Pertimbangan metode & pelaksana pemilihan.
+3. **Master Item** *(tidak ikut tercetak sebagai halaman terpisah)*
+   * Pusat data item barang/jasa (nama, spesifikasi ringkas, volume, satuan) yang otomatis terhubung ke Surat DPP, Lampiran 1, 2, dan 3.
+4. **3. Lampiran 1 — Penelusuran Katalog & Ketersediaan Pasar** *(Landscape)*
+   * Pendataan banyak penyedia per item (status tayang, stok, waktu kirim, lokasi/layanan, PDN/Impor, TKDN, SNI, kesesuaian teknis, dan bukti).
+5. **4. Lampiran 2 — Pengumpulan & Analisis Harga Pasar** *(Landscape)*
+   * Menarik otomatis daftar penyedia dari Lampiran 1.
+   * Perhitungan **Normalisasi Harga** (`Harga Awal + Adjust`).
+   * Statistik otomatis (**Jumlah Sumber, Minimum, Maksimum, Rata-rata, dan Median**) khusus untuk sumber berstatus *"Dapat dibandingkan"*.
+   * Penetapan **HPS / Referensi Harga** per item dan total paket.
+6. **5. Lampiran 3 — Lembar Reviu & Penetapan Spesifikasi Teknis / KAK** *(Landscape)*
+   * Rincian spesifikasi mutu/kualitas dan kuantitas per item.
+   * Ketentuan umum waktu serta lokasi & layanan.
+   * Ceklis kebijakan afirmasi (PDN & TKDN, SNI, UMKK, Ramah Lingkungan, Dokumen Barang Impor).
+7. **6. Finalisasi** *(Portrait)*
+   * Ringkasan paket, rekapitulasi total HPS, dan daftar periksa validasi akhir sebelum dokumen dicetak.
+
+---
+
+## 🛠️ Fitur Penyimpanan & Ekspor/Impor
+
+| Tombol / Fitur | Fungsi |
+| :--- | :--- |
+| **Simpan** | Menyimpan seluruh isian formulir ke `localStorage` browser perangkat Anda. |
+| **Excel** | Mengekspor seluruh data ke file `.xlsx` multi-sheet menggunakan *SheetJS*. |
+| **Ekspor via Template** | Mengekspor data ke file template `.xlsx` yang Anda unggah dengan mempertahankan desain, warna, dan rumus menggunakan *ExcelJS*. |
+| **Ekspor JSON / Impor JSON** | Mencadangkan (*backup*) atau memindahkan seluruh data paket antar perangkat/browser. |
+| **Cetak DPP (Portrait)** | Mencetak Surat DPP, Form Utama, dan Finalisasi dalam format A4 Portrait (`[No_DPP]_utama.pdf`). |
+| **Cetak Lampiran (Landscape)** | Mencetak Lampiran 1, 2, dan 3 dalam format A4 Landscape (`[No_DPP]_lampiran.pdf`). |
+| **Kosongkan** | Menghapus seluruh data formulir dari halaman dan penyimpanan browser. |
+
+---
+
+## 🚀 Cara Penggunaan Cepat
+1. **Lokal (Tanpa Server):** Buka file HTML aplikasi langsung di browser modern (Google Chrome, Microsoft Edge, atau Firefox).
+2. **Deploy ke GitHub & Vercel:**
+   * Ubah nama file menjadi `index.html`.
+   * Unggah `index.html` dan `README.md` ini ke repositori GitHub.
+   * Hubungkan repositori ke **Vercel** (*Framework Preset: Other*) untuk langsung mendapatkan tautan web aktif.
+
+---
+
+## ⚠️ Catatan Penting
+* **Penyimpanan Lokal:** Karena aplikasi berjalan 100% di sisi klien (*client-side*) menggunakan `localStorage`, biasakan selalu melakukan **Ekspor JSON** sebagai arsip cadangan. Jika mengunggah gambar kop surat, gunakan ukuran file yang terkompresi agar tidak melebihi batas kuota penyimpanan browser.
+* **Koneksi Internet:** Diperlukan koneksi internet saat membuka aplikasi agar pustaka CDN (*Tailwind CSS, Google Fonts, Lucide Icons, SheetJS, ExcelJS*) dapat dimuat dengan sempurna.
+* **Disclaimer:** Aplikasi ini adalah alat bantu administratif. Verifikasi kembali dasar hukum, ketentuan kategori produk, kewajaran harga, dan keputusan akhir tetap menjadi tanggung jawab Pejabat Pembuat Komitmen (PPK).
