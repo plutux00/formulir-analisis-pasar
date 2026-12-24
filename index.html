@@ -147,7 +147,8 @@
       body.print-mode-landscape #dpp,
       body.print-mode-landscape #utama,
       body.print-mode-landscape #ringkasan,
-      body.print-mode-landscape #items {
+      body.print-mode-landscape #items,
+      body.print-mode-landscape #hps {
         display: none !important;
       }
       body.print-mode-landscape #lamp1 {
@@ -173,8 +174,7 @@
       }
       body.print-mode-landscape #lamp2,
       body.print-mode-landscape #lamp3,
-      body.print-mode-landscape #evaluasi,
-      body.print-mode-landscape #hps {
+      body.print-mode-landscape #evaluasi {
         break-before: page !important;
         page-break-before: always !important;
       }
@@ -364,7 +364,7 @@
           <i data-lucide="printer" class="w-3.5 h-3.5"></i>
           <span>Cetak DPP (Portrait)</span>
         </button>
-        <button onclick="printMode('landscape')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 shadow-xs transition cursor-pointer" title="Cetak Lampiran 1, 2, 3, Kertas Kerja HPS, & Penetapan HPS (A4 Landscape)">
+        <button onclick="printMode('landscape')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 shadow-xs transition cursor-pointer" title="Cetak Lampiran 1, 2, dan 3 (A4 Landscape)">
           <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
           <span>Cetak Lampiran (Landscape)</span>
         </button>
@@ -401,7 +401,7 @@
       <div class="flex items-center gap-2.5">
         <i data-lucide="info" class="w-4 h-4 text-brand-600 shrink-0"></i>
         <span>
-          <strong>Petunjuk Cetak:</strong> <strong>Surat DPP, Form Utama, &amp; Finalisasi</strong> dicetak dalam mode <strong>A4 Portrait</strong>, sedangkan <strong>Lampiran 1, 2, 3, Kertas Kerja HPS, &amp; Penetapan HPS</strong> dicetak dalam mode <strong>A4 Landscape</strong>.
+          <strong>Petunjuk Cetak:</strong> <strong>Surat DPP, Form Utama, &amp; Finalisasi</strong> dicetak dalam mode <strong>A4 Portrait</strong>, sedangkan <strong>Lampiran 1, 2, dan 3</strong> dicetak dalam mode <strong>A4 Landscape</strong>. <strong>Kertas Kerja HPS dan Penetapan HPS</strong> dicetak tersendiri dalam mode <strong>A4 Portrait</strong> melalui tombol Cetak HPS.
         </span>
       </div>
       <button onclick="document.getElementById('hint-banner').style.display='none'" class="text-brand-700 hover:text-brand-950 font-bold px-2 py-1 cursor-pointer shrink-0">
@@ -990,7 +990,7 @@
           <div class="border-b-2 border-slate-900 pb-4">
             <span class="px-2.5 py-1 rounded-md bg-violet-600 text-white text-[11px] font-extrabold uppercase tracking-wider">Tab 6 • Kertas Kerja HPS</span>
             <h2 class="font-display text-xl font-extrabold text-slate-900 mt-1.5">Kertas Kerja Perhitungan HPS</h2>
-            <p class="text-xs text-slate-500 mt-0.5">Mengambil data otomatis dari <strong>Master Item</strong> (Harga Satuan DPA) dan <strong>Lampiran 2</strong> (sumber harga pasar). Dirancang model kartu vertikal per item agar tidak terlalu lebar saat dilihat maupun dicetak. <em>(Dicetak dalam mode Landscape)</em></p>
+            <p class="text-xs text-slate-500 mt-0.5">Mengambil data otomatis dari <strong>Master Item</strong> (Harga Satuan DPA) dan <strong>Lampiran 2</strong> (sumber harga pasar). Dirancang model kartu vertikal per item agar tidak terlalu lebar saat dilihat maupun dicetak. <em>(Tidak termasuk Cetak Lampiran; dokumen Penetapan HPS dicetak tersendiri melalui tombol Cetak HPS - A4 Portrait)</em></p>
           </div>
 
           <div id="hpsWorksheetList" class="space-y-5"></div>
@@ -3500,11 +3500,13 @@
         ws5.getCell(r, 1).alignment = { wrapText: true };
 
         // ============================================================
-        // 6. KERTAS KERJA HPS (A4 LANDSCAPE)
+        // 6. KERTAS KERJA HPS (A4 PORTRAIT - TERPISAH DARI LAMPIRAN)
+        // Mengikuti pemisahan cetak PDF terbaru: HPS tidak masuk kelompok
+        // Lampiran 1-3 (Landscape). Seluruh sheet HPS menggunakan Portrait.
         // ============================================================
         const ws6 = wb.addWorksheet('6. Kertas Kerja HPS');
         ws6.columns = [{ width: 22 }, { width: 18 }, { width: 18 }, { width: 18 }, { width: 18 }, { width: 20 }];
-        setupSheetPrint(ws6, 'landscape');
+        setupSheetPrint(ws6, 'portrait');
         r = 1;
         ws6.mergeCells(r, 1, r, 6);
         ws6.getCell(r, 1).value = 'KERTAS KERJA PERHITUNGAN HPS';
@@ -3599,7 +3601,7 @@
         });
 
         // ============================================================
-        // 7. HARGA PERKIRAAN SENDIRI / PENETAPAN HPS (A4 PORTRAIT)
+        // 7. PENETAPAN HPS TERSENDIRI (A4 PORTRAIT)
         // ============================================================
         const ws7 = wb.addWorksheet('7. Penetapan HPS');
         ws7.columns = [
