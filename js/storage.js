@@ -1,3 +1,7 @@
+/**
+ * js/storage.js - Versi 3.4
+ * Penyimpanan localStorage + sinkronisasi manifest IndexedDB (MediaDB)
+ */
 let hasUnsavedChanges = false;
 let autosaveTimer = null;
 
@@ -37,7 +41,7 @@ function saveLocal(silent = false) {
     if (!silent) showToast('Data berhasil tersimpan di browser ini.');
   } catch (err) {
     setSaveStatus('Gagal menyimpan', 'error');
-    if (!silent) showToast('Penyimpanan gagal. Ekspor JSON sebagai cadangan, kurangi ukuran gambar kop, atau periksa izin penyimpanan browser.', true);
+    if (!silent) showToast('Penyimpanan gagal. Ekspor JSON (Data Saja/Ringan) sebagai cadangan atau kurangi ukuran gambar kop.', true);
   }
 }
 
@@ -56,6 +60,7 @@ function normalizeStateData() {
   state.specGeneral ??= { time: '', location: '' };
   state.affirmation ??= {};
   state.checks ??= {};
+  state.mediaManifest = state.mediaManifest && typeof state.mediaManifest === 'object' ? state.mediaManifest : {};
   state.providerEvaluation ??= { selectedProvider: '', decisionStatus: '', ppkNote: '' };
   state.providerEvaluation.selectedProvider ??= '';
   state.providerEvaluation.decisionStatus ??= '';
@@ -95,26 +100,54 @@ function normalizeStateData() {
   return state;
 }
 
-function exportJSON() {
-  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+function _downloadJSONPayload(payload, suffix) {
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = (state.package.code || 'dpp-analisis-pasar-v3.3') + '.json';
+  a.download = (state.package.code || 'dpp-analisis-pasar-v3.4') + suffix + '.json';
   document.body.appendChild(a);
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 1500);
-  showToast('File JSON berhasil diekspor.');
+}
+
+function exportJSONLite() {
+  _downloadJSONPayload(state, '-ringan');
+  showToast('File JSON (Data Saja / Ringan) berhasil diekspor.');
+}
+
+async function exportJSON(includeMedia = true) {
+  if (!includeMedia || !window.MediaDB) {
+    return exportJSONLite();
+  }
+  try {
+    const records = await window.MediaDB.exportAll();
+    const payload = Object.assign({}, state, {
+      mediaAttachment: {
+        exportedAt: new Date().toISOString(),
+        count: records.length,
+        records
+      }
+    });
+    _downloadJSONPayload(payload, '-lengkap');
+    showToast(`File JSON lengkap (${records.length} lampiran gambar) berhasil diekspor.`);
+  } catch (err) {
+    exportJSONLite();
+    showToast('Lampiran gambar gagal dibaca; JSON ringan tetap diekspor.', true);
+  }
 }
 
 function importJSON(e) {
   const f = e.target.files[0];
   if (!f) return;
   const r = new FileReader();
-  r.onload = () => {
+  r.onload = async () => {
     try {
       const d = JSON.parse(r.result);
       if (!d.package || !Array.isArray(d.items)) throw Error();
+      const attachedMedia = Array.isArray(d.mediaAttachment?.records) ? d.mediaAttachment.records : [];
+      delete d.mediaAttachment;
+
       Object.keys(state).forEach(k => delete state[k]);
       Object.assign(state, d);
       normalizeStateData();
@@ -125,10 +158,28 @@ function importJSON(e) {
       state.dpp.number ??= "";
       state.dpp.nature ??= "Biasa";
       state.dpp.attachment ??= "1 (satu) gabung";
+
+      if (attachedMedia.length && window.MediaDB) {
+        await window.MediaDB.importAll(attachedMedia, false);
+        attachedMedia.forEach(rec => {
+          state.mediaManifest[rec.id] = {
+            id: rec.id,
+            itemId: rec.itemId,
+            sumberType: rec.sumberType,
+            slot: rec.slot,
+            capturedAt: rec.capturedAt,
+            caption: rec.caption,
+            approxBytes: rec.approxBytes
+          };
+        });
+      }
+
       renderAll();
       markDirty();
       saveLocal(true);
-      showToast('Data JSON berhasil diimpor dan disimpan.');
+      showToast(attachedMedia.length
+        ? `Data JSON & ${attachedMedia.length} lampiran gambar berhasil diimpor.`
+        : 'Data JSON berhasil diimpor dan disimpan.');
     } catch (err) {
       showToast('File JSON tidak sesuai format formulir.', true);
     }
@@ -138,10 +189,13 @@ function importJSON(e) {
 }
 
 function clearAll() {
-  showConfirm('Hapus seluruh data formulir dari halaman dan penyimpanan browser?', () => {
+  showConfirm('Hapus seluruh data formulir dari halaman dan penyimpanan browser?', async () => {
     localStorage.removeItem(STORAGE_KEY);
     localStorage.removeItem(BACKUP_STORAGE_KEY);
     localStorage.removeItem(LEGACY_STORAGE_KEY);
+    if (window.MediaDB && typeof window.MediaDB.importAll === 'function') {
+      try { await window.MediaDB.importAll([], true); } catch (e) {}
+    }
     hasUnsavedChanges = false;
     location.reload();
   });

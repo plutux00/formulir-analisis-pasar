@@ -1,10 +1,220 @@
+/**
+ * js/modules/summary.js - Versi 3.4
+ * Ringkasan, Validasi Otomatis, Asisten Pengecualian Pasal 12 (Soft Warning),
+ * & Galeri Cetak Screenshot Terpisah (IndexedDB / MediaDB).
+ */
+
+function getOutsideCatalogCount() {
+  return Object.values(state.catalog || {})
+    .flatMap(c => c?.providers || [])
+    .filter(v => v && v.status === 'Diluar Katalog').length;
+}
+
+function isExceptionAssistantActive() {
+  const outsideCount = getOutsideCatalogCount();
+  const catStatus = String(state.decision?.catalogue || '').toLowerCase();
+  const method = String(state.decision?.method || '').toLowerCase();
+  return outsideCount > 0 || catStatus.includes('pengecualian') || method.includes('pengecualian') || !!state.exceptionAssistant?.enabled;
+}
+
+function ensureExceptionState() {
+  state.exceptionAssistant ??= {
+    enabled: false,
+    notes: {
+      aspect1: '',
+      aspect2: '',
+      aspect3: '',
+      aspect4: '',
+      aspect5: ''
+    }
+  };
+  state.exceptionAssistant.notes ??= {};
+  for (let k = 1; k <= 5; k++) {
+    state.exceptionAssistant.notes['aspect' + k] ??= '';
+  }
+  return state.exceptionAssistant;
+}
+
+function evaluatePasal12Aspects() {
+  const ex = ensureExceptionState();
+  const items = Array.isArray(state.items) ? state.items : [];
+  const allProviders = items.flatMap(it => state.catalog?.[it.id]?.providers || []);
+  const outsideProviders = allProviders.filter(v => v && v.status === 'Diluar Katalog');
+  const manifestKeys = Object.keys(state.mediaManifest || {});
+  const hasOutsideEvidence = outsideProviders.some(v =>
+    String(v.evidence || '').trim() || String(v.priceEvidence || '').trim()
+  ) || manifestKeys.some(k => k.includes('_luar_'));
+
+  const hasCatalogCheck = allProviders.some(v =>
+    String(v.name || '').trim() && v.status && v.status !== 'Belum diperiksa'
+  );
+  const hasVolumeSpec = items.length > 0 && items.every(it =>
+    Number(it.volume) > 0 && String(state.specs?.[it.id]?.quality || it.description || '').trim()
+  );
+  const hasTimeLocationService = allProviders.some(v =>
+    String(v.delivery || '').trim() || String(v.location || '').trim()
+  );
+  const hasCategoryFit = !!(String(state.decision?.catalogue || '').trim() || allProviders.some(v => String(v.fit || '').trim() && v.fit !== 'Belum dinilai'));
+  const hasPriceBenchmark = outsideProviders.length > 0 && hasOutsideEvidence;
+
+  const aspects = [
+    {
+      id: 'aspect1',
+      label: '1. Ketersediaan barang/penyedia di Katalog Elektronik',
+      autoOk: hasCatalogCheck,
+      detail: hasCatalogCheck ? 'Terdeteksi riwayat screening katalog.' : 'Belum ada penyedia dengan status screening katalog.'
+    },
+    {
+      id: 'aspect2',
+      label: '2. Volume & spesifikasi teknis',
+      autoOk: hasVolumeSpec,
+      detail: hasVolumeSpec ? 'Volume & spesifikasi dasar terisi.' : 'Lengkapi volume & spesifikasi mutu seluruh item.'
+    },
+    {
+      id: 'aspect3',
+      label: '3. Waktu, lokasi, dan/atau layanan purna jual',
+      autoOk: hasTimeLocationService,
+      detail: hasTimeLocationService ? 'Informasi waktu/lokasi/layanan tercatat.' : 'Isi waktu pengiriman atau lokasi/layanan pada Lampiran 1.'
+    },
+    {
+      id: 'aspect4',
+      label: '4. Kesesuaian kategori produk',
+      autoOk: hasCategoryFit,
+      detail: hasCategoryFit ? 'Status kategori/kesesuaian tercatat.' : 'Tetapkan status katalog/kesesuaian kategori.'
+    },
+    {
+      id: 'aspect5',
+      label: '5. Perbandingan harga dengan luar katalog + bukti',
+      autoOk: hasPriceBenchmark,
+      detail: outsideProviders.length === 0
+        ? 'Belum ada baris berstatus "Diluar Katalog".'
+        : (hasOutsideEvidence ? `${outsideProviders.length} baris luar katalog & bukti terdeteksi.` : 'Ada "Diluar Katalog", tetapi bukti/catatan/SS luar katalog belum lengkap.')
+    }
+  ];
+
+  const missingAspects = aspects.filter(a => !a.autoOk && !String(ex.notes[a.id] || '').trim());
+  return {
+    outsideCount: outsideProviders.length,
+    aspects,
+    missingAspects,
+    isComplete: missingAspects.length === 0
+  };
+}
+
+function setExceptionNote(aspectId, value) {
+  const ex = ensureExceptionState();
+  ex.notes[aspectId] = value;
+  markDirty();
+  renderSummary();
+}
+
+function toggleExceptionAssistant(enabled) {
+  const ex = ensureExceptionState();
+  ex.enabled = !!enabled;
+  markDirty();
+  renderSummary();
+}
+
+function renderExceptionAssistantPanel() {
+  const active = isExceptionAssistantActive();
+  const ex = ensureExceptionState();
+  const evalData = evaluatePasal12Aspects();
+
+  if (!active) {
+    return `
+      <section class="no-print rounded-2xl border border-slate-200 bg-slate-50 p-4 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 class="font-extrabold text-sm text-slate-800">Asisten Pengecualian E-Purchasing (Pasal 12 Perlem 2/2026)</h3>
+          <p class="text-[11px] text-slate-600">Otomatis aktif bila ada baris <strong>Diluar Katalog</strong> di Lampiran 1 atau paket ditandai pengecualian.</p>
+        </div>
+        <button type="button" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 cursor-pointer" onclick="toggleExceptionAssistant(true)">Aktifkan Manual</button>
+      </section>
+    `;
+  }
+
+  const badgeClass = evalData.isComplete ? 'bg-emerald-600 text-white' : 'bg-amber-600 text-white';
+  const badgeText = evalData.isComplete ? '5 Aspek Terpenuhi (Soft Check)' : `Belum Lengkap (${evalData.missingAspects.length} aspek)`;
+
+  return `
+    <section class="rounded-2xl border-2 ${evalData.isComplete ? 'border-emerald-300 bg-emerald-50/50' : 'border-amber-400 bg-amber-50/70'} p-4 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 class="font-extrabold text-sm text-slate-900">Asisten Pengecualian E-Purchasing — Pasal 12 Perlem 2/2026</h3>
+          <p class="text-[11px] text-slate-700">Mode <strong>Soft Warning</strong>: draf tetap dapat disimpan dan dicetak dengan cap/catatan <em>Belum Lengkap</em> bila masih ada aspek kurang.</p>
+        </div>
+        <span class="px-3 py-1 rounded-full text-xs font-extrabold ${badgeClass}">${badgeText}</span>
+      </div>
+      <div class="space-y-2">
+        ${evalData.aspects.map(a => `
+          <div class="rounded-xl border border-slate-200 bg-white p-3 space-y-1.5">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <strong class="text-slate-900">${esc(a.label)}</strong>
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${a.autoOk ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${a.autoOk ? 'Terdeteksi Otomatis' : 'Perlu Catatan/Bukti'}</span>
+            </div>
+            <p class="text-[11px] text-slate-600">${esc(a.detail)}</p>
+            <input type="text" class="no-print w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs" value="${esc(ex.notes[a.id] || '')}" onchange="setExceptionNote('${a.id}', this.value)" placeholder="Catatan justifikasi PPK / rujukan dokumen pendukung (opsional bila sudah otomatis)" />
+          </div>
+        `).join('')}
+      </div>
+    </section>
+  `;
+}
+
+function renderPrintMediaGalleryPlaceholder() {
+  const keys = Object.keys(state.mediaManifest || {});
+  if (!keys.length) return '';
+  return `
+    <section id="printMediaGallery" class="rounded-2xl border border-slate-300 p-4 space-y-3" style="break-before:page">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-2">
+        <div>
+          <h3 class="font-extrabold text-sm text-slate-900">Lampiran Bukti Screenshot per Item & Penyedia</h3>
+          <p class="text-[11px] text-slate-600">Galeri terpisah saat cetak PDF/A4 agar tabel utama tidak terpecah.</p>
+        </div>
+        <span class="text-xs font-bold text-slate-600">${keys.length} bukti tercatat</span>
+      </div>
+      <div id="printMediaGalleryGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        ${keys.map(k => {
+          const m = state.mediaManifest[k] || {};
+          return `
+            <div class="avoid-break rounded-xl border border-slate-200 p-2.5 bg-slate-50" data-media-key="${esc(k)}">
+              <div class="text-[11px] font-bold text-slate-800">${esc(m.caption || k)}</div>
+              <div class="text-[10px] text-slate-500 mb-1.5">Kunci: ${esc(k)} · Tgl cek: ${esc(m.capturedAt || '-')}</div>
+              <div class="text-[10px] text-slate-400 italic" data-media-slot="${esc(k)}">Memuat pratinjau IndexedDB...</div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    </section>
+  `;
+}
+
+async function hydratePrintMediaGallery() {
+  if (!window.MediaDB) return;
+  const slots = document.querySelectorAll('[data-media-slot]');
+  for (const slot of slots) {
+    const key = slot.getAttribute('data-media-slot');
+    const rec = await window.MediaDB.get(key);
+    if (rec?.dataUrl) {
+      slot.outerHTML = `<img src="${rec.dataUrl}" alt="${esc(rec.caption || key)}" class="w-full max-h-56 object-contain rounded-lg border border-slate-200 bg-white" />`;
+    } else {
+      slot.textContent = 'Gambar belum tersedia di IndexedDB perangkat ini (impor JSON lengkap untuk memulihkan).';
+    }
+  }
+}
+
 function renderSummary() {
   const missing = state.items.filter(x => !x.name.trim()).length;
   const priceN = Object.values(state.catalog).flatMap(c => c?.providers || []).filter(v => Number(v.price) > 0).length;
   const grandTotal = getTotalHps();
+  const outsideCount = getOutsideCatalogCount();
+  const exEval = evaluatePasal12Aspects();
+  const softWatermark = isExceptionAssistantActive() && !exEval.isComplete
+    ? `<div class="rounded-xl border border-amber-400 bg-amber-100/80 px-3 py-2 text-xs font-bold text-amber-950">STATUS CETAK/DOKUMEN: BELUM LENGKAP — ${exEval.missingAspects.length} aspek Pengecualian E-Purchasing Pasal 12 belum terpenuhi.</div>`
+    : '';
 
   document.getElementById('summary').innerHTML = `
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+    ${softWatermark}
+    <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
       <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4">
         <span class="text-xs font-bold uppercase text-slate-500">Jumlah Item Paket</span>
         <strong class="block font-display text-2xl font-extrabold text-slate-900 mt-1">${state.items.length}</strong>
@@ -16,6 +226,10 @@ function renderSummary() {
       <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4">
         <span class="text-xs font-bold uppercase text-slate-500">Sumber Harga Tercatat</span>
         <strong class="block font-display text-2xl font-extrabold text-brand-700 mt-1">${priceN}</strong>
+      </div>
+      <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+        <span class="text-xs font-bold uppercase text-slate-500">Baris Diluar Katalog</span>
+        <strong class="block font-display text-2xl font-extrabold ${outsideCount ? 'text-amber-600' : 'text-slate-700'} mt-1">${outsideCount}</strong>
       </div>
     </div>
     <div class="rounded-2xl border border-slate-200 p-4 space-y-1 text-xs sm:text-[13px]">
@@ -52,11 +266,14 @@ function renderSummary() {
       </table>
     </div>
     <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-xs sm:text-[13px] space-y-1.5">
-      <p><strong>Status Katalog:</strong> ${esc(state.decision.catalogue || '-')} &nbsp;·&nbsp; <strong>Metode:</strong> ${esc(state.decision.method || '-')} &nbsp;·&nbsp; <strong>Pelaksana:</strong> ${esc(state.decision.executor || '-')}</p>
+      <p><strong>Status Katalog:</strong> ${esc(state.decision.catalogue || '-')}  ·  <strong>Metode:</strong> ${esc(state.decision.method || '-')}  ·  <strong>Pelaksana:</strong> ${esc(state.decision.executor || '-')}</p>
       <p><strong>Dasar Pemilihan Harga:</strong> ${esc(state.priceDecision.reason || '-')}</p>
     </div>
+    ${renderExceptionAssistantPanel()}
     ${renderValidationPanel()}
   `;
+
+  hydratePrintMediaGallery();
 }
 
 function collectValidationIssues() {
@@ -208,7 +425,6 @@ function renderProviderEvaluation() {
   const eligible = evaluations.filter(x => x.complete);
   const oldChoice = state.providerEvaluation?.selectedProvider || '';
   choice.innerHTML = '<option value="">Belum ditetapkan</option>' + evaluations.map(x => `<option value="${esc(x.name)}" ${oldChoice.toLocaleLowerCase('id-ID') === x.key ? 'selected' : ''}>${esc(x.name)}${x.complete ? ' — memenuhi seluruh item' : ' — belum memenuhi seluruh item'}</option>`).join('');
-  const statusPill = x => x.complete ? '<span class="inline-flex rounded-full bg-emerald-100 text-emerald-800 px-2.5 py-1 font-bold">Memenuhi seluruh paket</span>' : x.partial ? '<span class="inline-flex rounded-full bg-amber-100 text-amber-800 px-2.5 py-1 font-bold">Memenuhi sebagian / perlu tindak lanjut</span>' : '<span class="inline-flex rounded-full bg-slate-100 text-slate-700 px-2.5 py-1 font-bold">Belum dapat dinilai</span>';
   if (!(state.items || []).length) {
     host.innerHTML = '<div class="rounded-xl border border-dashed border-slate-300 p-6 text-center text-xs text-slate-500">Tambahkan item pada Master Item dan data penyedia pada Lampiran 1 terlebih dahulu.</div>';
     return;
@@ -217,12 +433,12 @@ function renderProviderEvaluation() {
     host.innerHTML = '<div class="rounded-xl border border-dashed border-slate-300 p-6 text-center text-xs text-slate-500">Belum ada nama penyedia yang dapat dikelompokkan. Isi nama penyedia pada Lampiran 1 untuk setiap item.</div>';
     return;
   }
-  const recommended = eligible.filter(x => x.priceComplete).sort((a,b) => a.totalPrice-b.totalPrice)[0];
+  const recommended = eligible.filter(x => x.priceComplete).sort((a, b) => a.totalPrice - b.totalPrice)[0];
   host.innerHTML = `
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
       <div class="rounded-xl border border-slate-200 p-3"><div class="text-[11px] text-slate-500">Penyedia teridentifikasi</div><div class="text-2xl font-extrabold text-slate-900">${evaluations.length}</div></div>
       <div class="rounded-xl border border-emerald-200 bg-emerald-50 p-3"><div class="text-[11px] text-emerald-700">Memenuhi seluruh item</div><div class="text-2xl font-extrabold text-emerald-900">${eligible.length}</div></div>
-      <div class="rounded-xl border border-indigo-200 bg-indigo-50 p-3"><div class="text-[11px] text-indigo-700">Harga paket lengkap dan dapat dibandingkan</div><div class="text-2xl font-extrabold text-indigo-900">${eligible.filter(x=>x.priceComplete).length}</div></div>
+      <div class="rounded-xl border border-indigo-200 bg-indigo-50 p-3"><div class="text-[11px] text-indigo-700">Harga paket lengkap dan dapat dibandingkan</div><div class="text-2xl font-extrabold text-indigo-900">${eligible.filter(x => x.priceComplete).length}</div></div>
     </div>
     ${recommended ? `<div class="rounded-xl border border-emerald-300 bg-emerald-50 p-3 text-xs text-emerald-950"><strong>Kandidat harga terendah di antara penyedia yang memenuhi seluruh item:</strong> ${esc(recommended.name)} — ${rupiah(recommended.totalPrice)}. Ini hanya hasil perbandingan harga; bukan rekomendasi penetapan pemenang atau keputusan pembelian.</div>` : '<div class="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-950">Belum ada penyedia yang sekaligus memenuhi seluruh item dan memiliki harga pembanding lengkap untuk seluruh item.</div>'}
   `;

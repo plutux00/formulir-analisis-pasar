@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Aplikasi Bantu V3.3 — Formulir DPP dan Analisis Pasar (Barang &amp; Jasa Lainnya)</title>
+  <title>Aplikasi Bantu V3.4 — Formulir DPP dan Analisis Pasar (Barang &amp; Jasa Lainnya)</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Google Fonts: Inter & Plus Jakarta Sans -->
@@ -78,7 +78,7 @@
           DPP
         </div>
         <div>
-          <p class="text-[10px] font-bold uppercase tracking-widest text-brand-700">Aplikasi Bantu • V 3.3</p>
+          <p class="text-[10px] font-bold uppercase tracking-widest text-brand-700">Aplikasi Bantu • V 3.4</p>
           <h1 class="font-display text-sm sm:text-base font-extrabold text-slate-900 leading-tight">
             Formulir DPP dan Analisis Pasar (Barang &amp; Jasa Lainnya)
           </h1>
@@ -99,8 +99,11 @@
           <i data-lucide="file-check-2" class="w-3.5 h-3.5 text-emerald-700"></i><span>Ekspor via Template</span>
         </button>
         <input id="templateFile" type="file" accept=".xlsx" hidden onchange="exportExcelWithTemplate(event)" />
-        <button onclick="exportJSON()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition cursor-pointer">
-          <i data-lucide="download" class="w-3.5 h-3.5 text-brand-600"></i><span>Ekspor JSON</span>
+        <button onclick="exportJSON(true)" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition cursor-pointer" title="Ekspor JSON termasuk lampiran screenshot IndexedDB">
+          <i data-lucide="download" class="w-3.5 h-3.5 text-brand-600"></i><span>JSON Lengkap</span>
+        </button>
+        <button onclick="exportJSONLite()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200 transition cursor-pointer" title="Ekspor JSON data teks saja (ukuran kecil)">
+          <i data-lucide="file-json" class="w-3.5 h-3.5 text-slate-600"></i><span>JSON Ringan</span>
         </button>
         <button onclick="document.getElementById('importFile').click()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition cursor-pointer">
           <i data-lucide="upload" class="w-3.5 h-3.5 text-amber-600"></i><span>Impor JSON</span>
@@ -115,6 +118,7 @@
       </div>
     </div>
 
+    <!-- Navigasi Tab -->
     <div class="max-w-6xl mx-auto px-4 pb-2.5 overflow-x-auto">
       <nav class="tabs inline-flex items-center gap-1 bg-slate-100 p-1 rounded-2xl text-xs font-semibold min-w-max">
         <button class="tab-btn active px-3.5 py-2 rounded-xl text-slate-700 transition cursor-pointer" data-tab="dpp">1. Surat DPP</button>
@@ -130,6 +134,7 @@
   </header>
 
   <main class="max-w-6xl mx-auto px-4 py-6 space-y-6">
+    <!-- Banner Petunjuk Cetak -->
     <div id="hint-banner" class="no-print bg-brand-50 border border-brand-200 rounded-2xl px-4 py-3 flex items-center justify-between gap-3 text-xs text-brand-900">
       <div class="flex items-center gap-2.5">
         <i data-lucide="info" class="w-4 h-4 text-brand-600 shrink-0"></i>
@@ -285,7 +290,7 @@
           <h3 class="font-display text-sm sm:text-base font-extrabold text-slate-900 bg-slate-100 px-3.5 py-2 rounded-xl border-l-4 border-brand-600">III. Pertimbangan Metode &amp; Pelaksana Pemilihan</h3>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs sm:text-[13px]">
             <div class="space-y-1.5"><label class="font-semibold text-slate-700">Ketersediaan di Katalog Elektronik</label><select data-bind="decision.catalogue" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 bg-white"><option value="">Pilih</option><option>Tersedia</option><option>Tidak tersedia</option><option>Tersedia sebagian</option><option>Belum dapat dipastikan</option></select></div>
-            <div class="space-y-1.5"><label class="font-semibold text-slate-700">Metode / Strategi yang dipertimbangkan</label><select data-bind="decision.method" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 bg-white"><option value="">Pilih</option><option>E-Purchasing — Pembelian Langsung</option><option>E-Purchasing — Negosiasi Harga</option><option>E-Purchasing — Mini-Kompetisi</option><option>Pengadaan Langsung</option><option>Metode lainnya (perlu dasar/justifikasi)</option><option>Belum ditetapkan</option></select></div>
+            <div class="space-y-1.5"><label class="font-semibold text-slate-700">Metode / Strategi yang dipertimbangkan</label><select data-bind="decision.method" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 bg-white"><option value="">Pilih</option><option>E-Purchasing — Pembelian Langsung</option><option>E-Purchasing — Negosiasi Harga</option><option>E-Purchasing — Mini-Kompetisi</option><option>Pengadaan Langsung</option><option>Pengecualian E-Purchasing (Pasal 12)</option><option>Metode lainnya (perlu dasar/justifikasi)</option><option>Belum ditetapkan</option></select></div>
             <div class="space-y-1.5"><label class="font-semibold text-slate-700">Pelaksana yang dipertimbangkan</label><select data-bind="decision.executor" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 bg-white"><option value="">Pilih</option><option>PP</option><option>PPK</option><option>Pokja Pemilihan</option><option>Belum ditetapkan</option></select></div>
             <div class="space-y-1.5"><label class="font-semibold text-slate-700">Nilai Perkiraan Paket (Rp)</label><input type="number" min="0" data-bind="decision.packageValue" readonly class="w-full rounded-xl border border-slate-200 bg-slate-100 px-3.5 py-2.5 text-slate-700 cursor-not-allowed" /></div>
             <div class="space-y-1.5 md:col-span-2"><label class="font-semibold text-slate-700">Alasan / Justifikasi Pemilihan Strategi</label><textarea data-bind="decision.justification" rows="3" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5"></textarea></div>
@@ -295,7 +300,7 @@
       </section>
     </div>
 
-    <!-- MASTER ITEM -->
+    <!-- MASTER ITEM (Skip saat cetak) -->
     <section class="panel skip-print bg-white rounded-3xl border border-slate-200 shadow-lg p-6 sm:p-8 space-y-6" id="items">
       <div class="border-b-2 border-slate-900 pb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
@@ -311,14 +316,31 @@
 
     <!-- GRUP LANDSCAPE -->
     <div class="landscape-wrapper space-y-6">
+      <!-- 3. LAMPIRAN 1 (termasuk Galeri Bukti Screenshot khusus Lampiran 1) -->
       <section class="panel bg-white rounded-3xl border border-slate-200 shadow-lg p-6 sm:p-8 space-y-6" id="lamp1">
         <div class="border-b-2 border-slate-900 pb-4">
           <span class="px-2.5 py-1 rounded-md bg-brand-600 text-white text-[11px] font-extrabold uppercase tracking-wider">Lampiran 1</span>
           <h2 class="font-display text-xl font-extrabold text-slate-900 mt-1.5">Penelusuran Katalog &amp; Ketersediaan Pasar</h2>
         </div>
+
         <div id="catalogList" class="space-y-5"></div>
+
+        <!-- Bukti screenshot khusus Lampiran 1 (ikut tersembunyi saat pindah ke tab lain) -->
+        <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 sm:p-5 space-y-3" data-print-group="landscape">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2.5">
+            <div>
+              <span class="px-2 py-0.5 rounded-md bg-slate-700 text-white text-[10px] font-extrabold uppercase tracking-wider">Lampiran Bukti • Lampiran 1</span>
+              <h3 class="font-display text-sm sm:text-base font-extrabold text-slate-900 mt-1">Galeri Screenshot per Item &amp; Penyedia</h3>
+            </div>
+            <button type="button" class="no-print px-3 py-1.5 rounded-xl text-xs font-bold bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 cursor-pointer" onclick="if (typeof renderMediaGallery === 'function') renderMediaGallery();">
+              Muat Ulang Galeri
+            </button>
+          </div>
+          <div id="lampiranGambarPerItem" class="space-y-3"></div>
+        </div>
       </section>
 
+      <!-- 4. LAMPIRAN 2 -->
       <section class="panel bg-white rounded-3xl border border-slate-200 shadow-lg p-6 sm:p-8 space-y-6" id="lamp2">
         <div class="border-b-2 border-slate-900 pb-4">
           <span class="px-2.5 py-1 rounded-md bg-emerald-600 text-white text-[11px] font-extrabold uppercase tracking-wider">Lampiran 2</span>
@@ -342,6 +364,7 @@
         </div>
       </section>
 
+      <!-- 5. LAMPIRAN 3 -->
       <section class="panel bg-white rounded-3xl border border-slate-200 shadow-lg p-6 sm:p-8 space-y-6" id="lamp3">
         <div class="border-b-2 border-slate-900 pb-4">
           <span class="px-2.5 py-1 rounded-md bg-amber-600 text-white text-[11px] font-extrabold uppercase tracking-wider">Lampiran 3</span>
@@ -421,7 +444,7 @@
     </div>
 
     <!-- GRUP PORTRAIT BAWAH -->
-    <div class="portrait-group-bottom">
+    <div class="portrait-group-bottom space-y-6">
       <section class="panel bg-white rounded-3xl border border-slate-200 shadow-lg p-6 sm:p-8 space-y-6" id="ringkasan">
         <div class="border-b-2 border-slate-900 pb-4">
           <span class="px-2.5 py-1 rounded-md bg-slate-900 text-white text-[11px] font-extrabold uppercase tracking-wider">Finalisasi</span>
@@ -440,14 +463,24 @@
           </div>
         </div>
       </section>
+
+      <!-- Asisten Pengecualian (Soft Warning) -->
+      <section class="bg-white rounded-3xl border border-slate-200 shadow-lg p-6 sm:p-8 space-y-3">
+        <div id="pasal12GatekeeperPanel"></div>
+        <div class="no-print flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+          <span>Mode <strong>Soft Warning</strong>: draf dan cetak PDF tetap diizinkan dengan cap/catatan <em>Belum Lengkap</em>.</span>
+          <button type="button" id="btnFinalDraftNoteV34" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-amber-600 text-white hover:bg-amber-700 cursor-pointer" onclick="if (typeof renderSummary === 'function') renderSummary(); if (typeof saveLocal === 'function') saveLocal();">Simpan &amp; Perbarui Status</button>
+        </div>
+      </section>
     </div>
 
     <footer class="no-print text-center text-xs text-slate-500 py-4">
-      Aplikasi Bantu V 3.3 · Formulir DPP dan Analisis Pasar (Barang &amp; Jasa Lainnya) · Ramah dibuka langsung via file:// maupun hosting statis.
+      Aplikasi Bantu V 3.4 · Formulir DPP dan Analisis Pasar (Barang &amp; Jasa Lainnya) · Ramah dibuka langsung via file:// maupun hosting statis.
     </footer>
   </main>
 
   <!-- Urutan pemuatan script klasik (ramah file:// tanpa ES Module/CORS) -->
+  <script src="js/media-db.js"></script>
   <script src="js/config.js"></script>
   <script src="js/ui.js"></script>
   <script src="js/storage.js"></script>
